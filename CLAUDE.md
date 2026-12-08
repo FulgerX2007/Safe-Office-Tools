@@ -11,6 +11,7 @@ npm run coverage   # vitest with 80% thresholds for src/core + src/tools
 npm run e2e        # Playwright, Chromium, against `vite build --mode e2e` + `vite preview` (real headers)
 npm run build      # dist/ + _headers + SHA256SUMS
 node scripts/make-fixtures.mjs   # regenerate e2e/fixtures/*.pdf (needs qpdf, python3 + Pillow)
+docker compose up -d --build     # self-hosted nginx on :8080, config generated from security/csp.ts
 ```
 
 ## Layout
@@ -31,7 +32,7 @@ node scripts/make-fixtures.mjs   # regenerate e2e/fixtures/*.pdf (needs qpdf, py
   - `view.ts`: UI with injectable `ViewDeps`
   - `pdf-loader.ts`, `render.ts`, `convert.ts`, `zip.ts`
   - `jfif.ts`, `presets.ts`, `page-range.ts`, `filenames.ts`
-- `security/csp.ts`: the single source of truth for CSP and the other security headers.
+- `security/csp.ts`: the single source of truth for CSP and the other security headers. It feeds `_headers`, `vite preview` and the nginx config of the Docker image (`scripts/nginx-conf.mjs`).
 - `vite-plugins/`: build plugins:
   - `csp.ts`: `<meta>` + `_headers`
   - `pdfjs-assets.ts`: copies cMaps, fonts, wasm and iccs

@@ -39,6 +39,26 @@ diff dist/SHA256SUMS <SHA256SUMS из релиза>   # главная пров�
 
 Сборка воспроизводима: без source maps и дат, версия и коммит берутся из `package.json` и `git describe`. CI на каждый коммит делает вторую чистую сборку в другом каталоге и сравнивает `SHA256SUMS`.
 
+## Свой сервер (Docker)
+
+```bash
+docker compose up -d --build     # http://localhost:8080 (порт: PORT=9000 docker compose up -d)
+```
+
+Образ собирает проект так же, как CI (`npm ci && npm run build`), и отдаёт `dist/` через непривилегированный nginx.
+Конфиг nginx генерируется из `security/csp.ts` (`scripts/nginx-conf.mjs`), поэтому заголовки те же, что в `_headers`.
+Контейнер только раздаёт статику: файлы пользователей на него не отправляются.
+Он запускается с read-only файловой системой, без capabilities и с `no-new-privileges`.
+
+Проверить, что образ содержит ровно ту сборку, что и исходники:
+
+```bash
+npm ci && npm run build
+docker run --rm --entrypoint cat safe-office-tools:local /usr/share/nginx/html/SHA256SUMS | diff - dist/SHA256SUMS
+```
+
+CI делает эту проверку и смотрит заголовки работающего контейнера.
+
 ## Разработка
 
 Требуется Node.js 22 (см. `.nvmrc`).

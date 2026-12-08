@@ -57,3 +57,42 @@ export function headersFile(): string {
   // The service worker must be revalidated, or users stay on an old version.
   return ['/*', ...lines, '', '/sw.js', '  Cache-Control: no-cache', ''].join('\n');
 }
+
+/**
+ * nginx `server` block for self-hosting (see Dockerfile). Same headers as
+ * `_headers`. `add_header` is repeated in every location on purpose: nginx
+ * drops inherited `add_header`s as soon as a location declares its own.
+ */
+export function nginxConf(port = 8080): string {
+  const headers = Object.entries(securityHeaders())
+    .map(([k, v]) => `add_header ${k} "${v.replace(/"/g, '\\"')}" always;`);
+  const block = (extra: string[] = []) => [...headers, ...extra].map((l) => `    ${l}`).join('\n');
+  return `# Generated from security/csp.ts by scripts/nginx-conf.mjs. Do not edit.
+server {
+  listen ${port};
+  server_name _;
+  root /usr/share/nginx/html;
+  server_tokens off;
+  charset utf-8;
+
+  include /etc/nginx/mime.types;
+  types {
+    text/javascript mjs;
+    application/manifest+json webmanifest;
+  }
+
+  # The deploy files are not part of the site.
+  location = /_headers { return 404; }
+
+  # The service worker must be revalidated, or users stay on an old version.
+  location = /sw.js {
+${block(['add_header Cache-Control "no-cache" always;'])}
+  }
+
+  location / {
+${block()}
+    try_files $uri $uri/ =404;
+  }
+}
+`;
+}
