@@ -28,10 +28,11 @@ export const test = base.extend<{ networkGuard: NetworkGuard }>({
         if (req.method() !== 'GET' && !allowed(url)) problems.push(`non-GET request: ${req.method()} ${url}`);
       });
 
-      page.on('console', (msg) => {
-        const text = msg.text();
+      const onConsole = (text: string) => {
         if (CSP_CONSOLE.test(text) && !allowed(text)) problems.push(`CSP violation: ${text}`);
-      });
+      };
+      page.on('console', (msg) => onConsole(msg.text()));
+      page.on('worker', (worker) => worker.on('console', (msg) => onConsole(msg.text())));
 
       await page.addInitScript(() => {
         document.addEventListener('securitypolicyviolation', (e) => {

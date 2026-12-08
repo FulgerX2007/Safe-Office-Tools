@@ -270,27 +270,35 @@
 ### Task 6: Загрузка PDF через pdf.js (ресурсы, пароль, фикстуры)
 
 **Files:**
+- Create: `src/tools/pdf-to-jpg/pdfjs.ts` (➕ единая настройка pdf.js), `vite-plugins/pdfjs-assets.test.ts`, `e2e/harness.ts` (➕ хелперы стенда)
 - Create: `src/tools/pdf-to-jpg/pdf-loader.ts`, `pdf-loader.test.ts`, `vite-plugins/pdfjs-assets.ts`, `scripts/make-fixtures.mjs`, `e2e/fixtures/*.pdf`, `e2e/fixtures/README.md`, `e2e/pdf-loader.spec.ts`
 - Modify: `e2e/harness/harness.ts`, `package.json`
 
-- [ ] закрепить точную версию `pdfjs-dist` (6.5.438)
-- [ ] `pdfjs-assets.ts` копирует **все** каталоги ресурсов, которые принимает `getDocument` этой версии (`cmaps/`, `standard_fonts/`, `wasm/`, `iccs/` при наличии), в `dist/pdfjs/`; воркер — через `?url`
-- [ ] `openPdf(file, { askPassword, signal })`:
+- [x] закрепить точную версию `pdfjs-dist` (6.5.438)
+- [x] `pdfjs-assets.ts` копирует **все** каталоги ресурсов, которые принимает `getDocument` этой версии (`cmaps/`, `standard_fonts/`, `wasm/`, `iccs/` при наличии), в `dist/pdfjs/`; воркер — через `?url`
+- [x] `openPdf(file, { askPassword, signal })`:
   - абсолютные URL ресурсов, `isEvalSupported: false`;
   - `loadingTask.onPassword` с повтором при `INCORRECT_PASSWORD`;
   - отмена ввода → `PdfCancelledError`;
   - нечитаемый файл → `PdfInvalidError` с понятным текстом
-- [ ] `make-fixtures.mjs` + `qpdf` → набор фикстур из Testing Strategy; описать генерацию
-- [ ] выставить `openPdf` в стенде
-- [ ] unit (`vi.mock('pdfjs-dist')`):
+- [x] `make-fixtures.mjs` + `qpdf` → набор фикстур из Testing Strategy; описать генерацию
+- [x] выставить `openPdf` в стенде
+- [x] unit (`vi.mock('pdfjs-dist')`):
   - успех, пароль с первой попытки, неверный → верный;
   - отмена ввода;
   - `getDocument` вызывается **один раз** с одним буфером;
   - битый файл
-- [ ] e2e через стенд:
+- [x] e2e через стенд:
   - все фикстуры открываются (или ожидаемо отвергаются: `not-a-pdf`, `empty`), число страниц верное;
   - `jpx.pdf` и `cjk.pdf` проходят без нарушений CSP — подтверждает `'wasm-unsafe-eval'` и нужный `font-src`. По итогам поправить `security/csp.ts`
-- [ ] run tests — must pass before task 7
+- [x] run tests — must pass before task 7
+
+- ➕ Находки:
+  - в pdf.js 6 нет опции `isEvalSupported` (eval не используется), а `disableWorkerRendering: true` задан явно;
+  - без `'wasm-unsafe-eval'` pdf.js **молча** переключается на медленный JS-декодер (`*_nowasm_fallback.js`). Директива оставлена ради скорости, e2e проверяет, что запасной декодер не грузится;
+  - движок JS для PDF (`quickjs*`) в сборку не копируется: скриптинг не используется;
+  - `protected.pdf` при каждой генерации разный (у AES-256 случайный ключ файла), остальные фикстуры побайтно стабильны;
+  - `font-src 'self'` хватает: нарушений на фикстурах нет.
 
 ### Task 7: Рендер страницы в JPEG с DPI в заголовке
 
