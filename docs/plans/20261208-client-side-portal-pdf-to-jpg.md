@@ -255,17 +255,17 @@
 **Files:**
 - Create: `src/tools/pdf-to-jpg/page-range.ts`, `page-range.test.ts`, `presets.ts`, `presets.test.ts`, `filenames.ts`, `filenames.test.ts`
 
-- [ ] `parsePageRange` / `formatPageRange` с `PageRangeError`
-- [ ] `presets.ts`: пресеты, `canvasLimits(ua)`, `clampScale`, `estimateBytes`
-- [ ] `filenames.ts`: `pageFileName`, `zipFileName`, санитизация
-- [ ] табличные тесты диапазона: пусто, одиночные, диапазоны, пробелы, дубли, `0`, обратный, выход за предел, мусор; round-trip
-- [ ] тесты `clampScale`:
+- [x] `parsePageRange` / `formatPageRange` с `PageRangeError`
+- [x] `presets.ts`: пресеты, `canvasLimits(ua)`, `clampScale`, `estimateBytes`
+- [x] `filenames.ts`: `pageFileName`, `zipFileName`, санитизация
+- [x] табличные тесты диапазона: пусто, одиночные, диапазоны, пробелы, дубли, `0`, обратный, выход за предел, мусор; round-trip
+- [x] тесты `clampScale`:
   - A4@300 на десктопе не уменьшается;
   - A4@600 на iOS уменьшается и возвращает фактический DPI;
   - огромная страница уменьшается везде;
-  - округление `Math.floor` (A4@150 → 1240×1754)
-- [ ] тесты имён: ведущие нули (9/10/100 страниц), запрещённые символы, кириллица
-- [ ] run tests — must pass before task 6
+  - округление `Math.floor` (A4@150 → 1240×1753, т. к. 841,89 × 150/72 = 1753,9)
+- [x] тесты имён: ведущие нули (9/10/100 страниц), запрещённые символы, кириллица
+- [x] run tests — must pass before task 6
 
 ### Task 6: Загрузка PDF через pdf.js (ресурсы, пароль, фикстуры)
 
@@ -307,7 +307,7 @@
 - [ ] unit (моки): масштаб для 72/150/300, `effectiveDpi` при уменьшении, отмена через `signal`, `toBlob → null` → ошибка
 - [ ] unit `jfif`: патчит APP0, без APP0 возвращает вход без изменений, не-JPEG → ошибка
 - [ ] e2e через стенд:
-  - стр. 1 `sample-3p.pdf` @150 → `FFD8`, 1240×1754, плотность 150 в JFIF;
+  - стр. 1 `sample-3p.pdf` @150 → `FFD8`, 1240×1753, плотность 150 в JFIF;
   - альбомная и повёрнутая страницы: ширина больше высоты
 - [ ] run tests — must pass before task 8
 
