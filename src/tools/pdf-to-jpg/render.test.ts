@@ -88,6 +88,18 @@ describe('renderPageToJpeg', () => {
     expect(page.render).not.toHaveBeenCalled();
   });
 
+  it('cancelling while the browser is still encoding does not wait for toBlob', async () => {
+    const ctrl = new AbortController();
+    const { asPage } = fakePage();
+    const canvas = fakeCanvas();
+    canvas.toBlob.mockImplementation(() => {}); // never calls back
+    const pending = renderPageToJpeg(asPage, { dpi: 72, quality: 0.8, canvas: asCanvas(canvas), limits: DESKTOP, signal: ctrl.signal });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(canvas.toBlob).toHaveBeenCalled();
+    ctrl.abort();
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+  });
+
   it('fails clearly when the browser cannot encode (toBlob → null)', async () => {
     const { asPage } = fakePage();
     await expect(renderPageToJpeg(asPage, { dpi: 72, quality: 0.8, canvas: asCanvas(fakeCanvas(null)), limits: DESKTOP })).rejects.toThrow(/не смог создать JPEG/);

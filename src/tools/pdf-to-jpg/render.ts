@@ -46,9 +46,24 @@ async function draw(page: PDFPageProxy, canvas: HTMLCanvasElement, scale: number
   if (signal?.aborted) throw abortError();
 }
 
-function toBlob(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
+/**
+ * Encode the canvas. Chromium encodes large canvases in idle time and may take
+ * seconds to call back, so cancelling must not wait for it.
+ */
+function toBlob(canvas: HTMLCanvasElement, quality: number, signal?: AbortSignal): Promise<Blob> {
   return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Браузер не смог создать JPEG (возможно, не хватило памяти)'))), 'image/jpeg', quality);
+    if (signal?.aborted) return reject(abortError());
+    const onAbort = () => reject(abortError());
+    signal?.addEventListener('abort', onAbort, { once: true });
+    canvas.toBlob(
+      (blob) => {
+        signal?.removeEventListener('abort', onAbort);
+        if (blob) resolve(blob);
+        else reject(new Error('Браузер не смог создать JPEG (возможно, не хватило памяти)'));
+      },
+      'image/jpeg',
+      quality,
+    );
   });
 }
 
@@ -57,7 +72,7 @@ export async function renderPageToJpeg(page: PDFPageProxy, opts: RenderOptions):
     const base = page.getViewport({ scale: 1 }); // rotation and UserUnit already applied
     const size = clampScale({ width: base.width, height: base.height }, opts.dpi, opts.limits);
     await draw(page, opts.canvas, size.scale, size.width, size.height, opts.signal);
-    const encoded = await toBlob(opts.canvas, opts.quality);
+    const encoded = await toBlob(opts.canvas, opts.quality, opts.signal);
     if (opts.signal?.aborted) throw abortError();
     const bytes = setJfifDensity(new Uint8Array(await encoded.arrayBuffer()), size.effectiveDpi);
     return {

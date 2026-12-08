@@ -1,5 +1,5 @@
 import type { Tool } from '../../core/tools';
-import { h } from '../../ui/dom';
+import { mountPdfToJpg } from './view';
 
 export const pdfToJpg: Tool = {
   id: 'pdf-to-jpg',
@@ -7,9 +7,5 @@ export const pdfToJpg: Tool = {
   description: 'Каждая страница PDF — отдельная картинка JPG. Архивом или по одной.',
   accepts: ['application/pdf'],
   status: 'ready',
-  // The real UI arrives in Task 10.
-  mount: (el) => {
-    el.replaceChildren(h('h1', {}, 'PDF в JPG'));
-    return () => {};
-  },
+  mount: (el) => mountPdfToJpg(el),
 };
