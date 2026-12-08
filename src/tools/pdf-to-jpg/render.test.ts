@@ -102,7 +102,7 @@ describe('renderPageToJpeg', () => {
 
   it('fails clearly when the browser cannot encode (toBlob → null)', async () => {
     const { asPage } = fakePage();
-    await expect(renderPageToJpeg(asPage, { dpi: 72, quality: 0.8, canvas: asCanvas(fakeCanvas(null)), limits: DESKTOP })).rejects.toThrow(/не смог создать JPEG/);
+    await expect(renderPageToJpeg(asPage, { dpi: 72, quality: 0.8, canvas: asCanvas(fakeCanvas(null)), limits: DESKTOP })).rejects.toThrow(/could not encode the JPEG/);
   });
 
   it('propagates render errors', async () => {

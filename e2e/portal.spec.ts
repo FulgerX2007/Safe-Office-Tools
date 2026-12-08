@@ -11,11 +11,13 @@ test('home → tool → back', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Конвертация файлов без отправки на сервер');
 });
 
-test('upcoming tools are visible but not links', async ({ page }) => {
+test('upcoming tools are announced on the home page, not linked', async ({ page }) => {
   await page.goto('./');
-  const nav = page.getByRole('navigation', { name: 'Инструменты' });
-  await expect(nav.getByText('JPG → PDF')).toBeVisible();
-  await expect(nav.getByRole('link', { name: /JPG → PDF/ })).toHaveCount(0);
+  const card = page.locator('.card--soon', { hasText: 'JPG → PDF' });
+  await expect(card).toBeVisible();
+  await expect(card).toContainText('Скоро');
+  await expect(page.getByRole('link', { name: /JPG → PDF/ })).toHaveCount(0);
+  await expect(page.getByRole('navigation', { name: 'Инструменты' })).not.toContainText('JPG → PDF');
 });
 
 test('unknown route falls back to home', async ({ page }) => {

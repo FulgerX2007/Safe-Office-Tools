@@ -28,6 +28,7 @@ docker compose up -d --build     # self-hosted nginx on :8080, config generated 
 - `src/ui/`: shell and pages:
   - `dom.ts`: the `h()` element factory
   - `layout.ts`, `home.ts`, `security-page.ts`, `trust-panel.ts`, `format.ts`
+- `src/i18n/`: dictionaries (`ru.ts` is the reference type, plus `ro.ts` and `en.ts`), `t()`, `detectLocale` (`?lang=` → browser → `en`) and `count()` for plurals.
 - `src/tools/catalog.ts`: the list of tools. `src/tools/<id>/`: one folder per tool. In `pdf-to-jpg/`:
   - `view.ts`: UI with injectable `ViewDeps`
   - `pdf-loader.ts`, `render.ts`, `convert.ts`, `zip.ts`
@@ -57,7 +58,11 @@ docker compose up -d --build     # self-hosted nginx on :8080, config generated 
   - no source maps;
   - version and commit come only from `package.json` + `git describe`.
 - Pin exact dependency versions. `pdfjs-dist` upgrades need a full e2e run: resource paths and the wasm fallback behaviour change between majors.
-- UI text is Russian. Code, comments and commit messages are English.
+- UI text exists in three languages: Russian, Romanian and English. Never hard-code UI text.
+  - Add every new text to `src/i18n/ru.ts` (the reference), `ro.ts` and `en.ts`, and read it with `t()`.
+  - Plurals go through `count()` (Intl.PluralRules); Romanian needs `de` from 20 on ("20 de pagini").
+  - Use Romanian diacritics with a comma below (ș ț), not a cedilla.
+  - Code, comments and commit messages are English.
 
 ## Testing
 
@@ -68,9 +73,11 @@ docker compose up -d --build     # self-hosted nginx on :8080, config generated 
   - Import `test` / `expect` from `e2e/fixtures/network-guard`, never from `@playwright/test`.
   - Use `networkGuard.expectViolation(regex)` only in tests that deliberately trigger a block.
 - Scope e2e text assertions to `.result`: messages are duplicated in an sr-only live region.
+- Unit tests run in Russian, the module default; switch with `setLocale()` and restore it in `afterEach`. e2e runs Chromium with `locale: 'ru-RU'`, and `e2e/i18n.spec.ts` covers the other languages.
+- `main.test.ts` and `view.test.ts` render every screen in `en`/`ro` and fail on any Cyrillic left in text or attributes. Extend them when adding a screen.
 
 ## Adding a tool
 
 1. Create `src/tools/<id>/index.ts` exporting a `Tool` with a kebab-case `id` (the route `#/<id>`), `status: 'ready'` and `mount(el) → unmount`.
-2. Add one `registry.register(...)` line in `src/tools/catalog.ts`.
+2. Add one `registry.register(...)` line in `src/tools/catalog.ts`. Put the title, description and all UI texts into the three dictionaries; `title`/`description` are getters over `t()`.
 3. Write unit tests next to the code and an e2e spec using the network guard.

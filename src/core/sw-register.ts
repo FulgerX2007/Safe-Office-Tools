@@ -1,4 +1,5 @@
 import { registerSW, type RegisterFn } from './pwa-register';
+import { t } from '../i18n';
 import { h } from '../ui/dom';
 
 /**
@@ -70,11 +71,12 @@ export function startServiceWorker({
 }
 
 function updateBanner(onUpdate: () => void, onClose: () => void): HTMLElement {
+  const m = t().update;
   return h(
     'div',
     { class: 'update-banner', role: 'status' },
-    h('span', {}, 'Доступна новая версия'),
-    h('button', { type: 'button', class: 'btn btn--primary', onclick: onUpdate }, 'Обновить'),
-    h('button', { type: 'button', class: 'btn btn--link', 'aria-label': 'Закрыть', onclick: onClose }, '×'),
+    h('span', {}, m.available),
+    h('button', { type: 'button', class: 'btn btn--primary', onclick: onUpdate }, m.reload),
+    h('button', { type: 'button', class: 'btn btn--link', 'aria-label': m.close, onclick: onClose }, '×'),
   );
 }

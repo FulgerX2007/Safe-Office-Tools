@@ -1,4 +1,5 @@
 import type { PDFDocumentProxy } from 'pdfjs-dist';
+import { t } from '../../i18n';
 import { pdfjs, resourceUrls } from './pdfjs';
 
 export class PdfInvalidError extends Error {
@@ -10,7 +11,7 @@ export class PdfInvalidError extends Error {
 
 export class PdfCancelledError extends Error {
   constructor() {
-    super('Открытие файла отменено');
+    super(t().pdf.errors.cancelled);
     this.name = 'PdfCancelledError';
   }
 }
@@ -46,10 +47,10 @@ export function hasPdfSignature(bytes: Uint8Array): boolean {
 
 export async function openPdf(file: Blob, opts: OpenPdfOptions): Promise<OpenedPdf> {
   if (opts.signal?.aborted) throw new PdfCancelledError();
-  if (file.size === 0) throw new PdfInvalidError('Файл пустой');
+  if (file.size === 0) throw new PdfInvalidError(t().pdf.errors.empty);
 
   const bytes = new Uint8Array(await file.arrayBuffer());
-  if (!hasPdfSignature(bytes)) throw new PdfInvalidError('Это не PDF-файл');
+  if (!hasPdfSignature(bytes)) throw new PdfInvalidError(t().pdf.errors.notPdf);
 
   // The buffer is transferred to the worker: it is used exactly once.
   const task = pdfjs.getDocument({
@@ -86,8 +87,8 @@ export async function openPdf(file: Blob, opts: OpenPdfOptions): Promise<OpenedP
   } catch (e) {
     if (cancelled) throw new PdfCancelledError();
     const name = (e as { name?: string } | null)?.name;
-    if (name === 'InvalidPDFException') throw new PdfInvalidError('Файл повреждён или это не PDF', { cause: e });
-    throw new PdfInvalidError('Не удалось открыть PDF', { cause: e });
+    if (name === 'InvalidPDFException') throw new PdfInvalidError(t().pdf.errors.corrupt, { cause: e });
+    throw new PdfInvalidError(t().pdf.errors.failed, { cause: e });
   } finally {
     opts.signal?.removeEventListener('abort', cancel);
   }
