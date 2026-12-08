@@ -1,9 +1,10 @@
 import type { Tool } from '../core/tools';
 import { ToolRegistry } from '../core/tools';
 import { t, type Messages } from '../i18n';
+import { jpgToPdf } from './jpg-to-pdf';
 import { pdfToJpg } from './pdf-to-jpg';
 
-type SoonId = Exclude<keyof Messages['tools'], 'pdf-to-jpg'>;
+type SoonId = Exclude<keyof Messages['tools'], 'pdf-to-jpg' | 'jpg-to-pdf'>;
 
 /** A tool announced but not built yet; title and description follow the current language. */
 function soon(id: SoonId, accepts: string[]): Tool {
@@ -24,7 +25,7 @@ function soon(id: SoonId, accepts: string[]): Tool {
 export function createCatalog(): ToolRegistry {
   const registry = new ToolRegistry();
   registry.register(pdfToJpg);
-  registry.register(soon('jpg-to-pdf', ['image/jpeg', 'image/png']));
+  registry.register(jpgToPdf);
   registry.register(soon('compress-pdf', ['application/pdf']));
   registry.register(soon('merge-pdf', ['application/pdf']));
   return registry;

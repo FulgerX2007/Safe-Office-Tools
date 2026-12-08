@@ -101,7 +101,32 @@ async function render(bytes: number[], pageNumber: number, dpi: number, quality:
   }
 }
 
-const harness = { probeWorkerFetch, open, render };
+/**
+ * Render a page at 72 DPI and read the colour at points given as fractions of
+ * the page (0,0 = top-left). Used to check orientation and transparency.
+ */
+async function colors(bytes: number[], pageNumber: number, points: [number, number][]): Promise<{ width: number; height: number; rgb: number[][] }> {
+  const pdf = await openPdf(new Blob([new Uint8Array(bytes)]), { askPassword: async () => null });
+  try {
+    const page = await pdf.doc.getPage(pageNumber);
+    const canvas = document.createElement('canvas');
+    const r = await renderPageToJpeg(page, { dpi: 72, quality: 1, canvas, limits: canvasLimits(navigator.userAgent, navigator.maxTouchPoints) });
+    const bitmap = await createImageBitmap(r.blob);
+    const ctx = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d')!;
+    ctx.drawImage(bitmap, 0, 0);
+    const rgb = points.map(([fx, fy]) => {
+      const d = ctx.getImageData(Math.floor(fx * (bitmap.width - 1)), Math.floor(fy * (bitmap.height - 1)), 1, 1).data;
+      return [d[0]!, d[1]!, d[2]!];
+    });
+    const result = { width: bitmap.width, height: bitmap.height, rgb };
+    bitmap.close();
+    return result;
+  } finally {
+    await pdf.destroy();
+  }
+}
+
+const harness = { probeWorkerFetch, open, render, colors };
 declare global {
   interface Window {
     harness: typeof harness;

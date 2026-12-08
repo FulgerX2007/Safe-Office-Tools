@@ -71,6 +71,32 @@ img.save(${JSON.stringify(path)}, 'JPEG2000', irreversible=False)
   return readFileSync(path);
 }
 
+// Images for JPG → PDF (Pillow). Colours make orientation checkable after rendering.
+function images() {
+  execFileSync('python3', ['-I', '-c', `
+from PIL import Image
+out = ${JSON.stringify(OUT)}
+# Stored 60x40 (landscape) with a red stripe along the TOP edge, EXIF orientation 6
+# (rotate 90° clockwise to display) → displayed 40x60 portrait, red stripe on the RIGHT.
+im = Image.new('RGB', (60, 40), (255, 255, 255))
+for x in range(60):
+    for y in range(10):
+        im.putpixel((x, y), (220, 0, 0))
+exif = Image.Exif()
+exif[0x0112] = 6
+im.save(out + 'photo-exif6.jpg', 'JPEG', quality=95, exif=exif.tobytes())
+# Plain landscape JPEG, green.
+Image.new('RGB', (80, 40), (0, 160, 0)).save(out + 'landscape.jpg', 'JPEG', quality=95)
+# PNG with transparency: left half opaque blue, right half fully transparent.
+png = Image.new('RGBA', (40, 40), (0, 0, 0, 0))
+for x in range(20):
+    for y in range(40):
+        png.putpixel((x, y), (0, 0, 200, 255))
+png.save(out + 'alpha.png', 'PNG')
+`]);
+  writeFileSync(join(OUT, 'not-an-image.jpg'), Buffer.from('this is plain text, not a JPEG\n'));
+}
+
 async function jpx(dir) {
   const doc = await newDoc();
   doc.setTitle('JPEG 2000 image');
@@ -123,6 +149,7 @@ try {
   writeFileSync(join(OUT, 'not-a-pdf.pdf'), Buffer.concat([Buffer.from('%PDF-1.7\n'), Buffer.from('this is not a pdf body\n'.repeat(20))]));
   writeFileSync(join(OUT, 'empty.pdf'), Buffer.alloc(0));
   writeFileSync(join(OUT, 'many-250p.pdf'), await many());
+  images();
   writeFileSync(join(OUT, 'truncated.pdf'), Buffer.from(samplePdf).subarray(0, Math.floor(samplePdf.length * 0.6)));
   // AES-256, password "test123". The file key is random, so protected.pdf differs on every run
   // (all other fixtures are byte-identical); --static-id/--static-aes-iv keep the rest stable.
