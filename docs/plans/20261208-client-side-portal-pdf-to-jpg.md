@@ -212,24 +212,25 @@
 
 **Files:**
 - Create: `src/core/tools.ts`, `src/core/tools.test.ts`, `src/core/router.ts`, `src/core/router.test.ts`, `src/ui/layout.ts`, `src/ui/layout.test.ts`, `src/ui/home.ts`, `src/styles.css`, `e2e/portal.spec.ts`
+- Create: `src/ui/dom.ts`, `src/ui/dom.test.ts` (➕ фабрика элементов, запрещает `style`), `src/ui/security-page.ts` (➕ заглушка до задачи 12), `src/tools/catalog.ts` (➕ список инструментов), `src/tools/pdf-to-jpg/index.ts` (➕ заглушка до задачи 10)
 - Modify: `src/main.ts`
 
-- [ ] `tools.ts`: `Tool`, `registerTool`, `listTools`, `getTool`; ошибка при дубликате id
-- [ ] `router.ts`:
+- [x] `tools.ts`: `Tool`, `registerTool`, `listTools`, `getTool`; ошибка при дубликате id
+- [x] `router.ts`:
   - hash-роутинг; при смене маршрута — `unmount` предыдущего;
   - неизвестный маршрут → главная;
   - `remount()` для «Стереть сейчас» (сам wipe подключается в задаче 4)
-- [ ] `layout.ts`:
+- [x] `layout.ts`:
   - шапка с навигацией из реестра (`soon` — неактивно, «скоро»);
   - полоса гарантий, «Как это проверить?»;
   - футер «Мы ничего не сохраняем» + кнопка «Стереть сейчас»
-- [ ] `home.ts` + `styles.css`:
+- [x] `home.ts` + `styles.css`:
   - стиль по макету A: системный стек или локальный Inter из `public/fonts/`, бирюзовый акцент;
   - адаптив до 360px, цели касания ≥ 44px;
   - без `style=` в шаблонах
-- [ ] unit: реестр (успех, дубликат, неизвестный id), роутер (переходы, unmount, неизвестный hash, `remount`), layout строит навигацию из реестра
-- [ ] e2e: главная → карточка → `#/pdf-to-jpg` → «Назад»; на мобильной ширине навигация переносится; страж зелёный
-- [ ] run tests — must pass before task 4
+- [x] unit: реестр (успех, дубликат, неизвестный id), роутер (переходы, unmount, неизвестный hash, `remount`), layout строит навигацию из реестра
+- [x] e2e: главная → карточка → `#/pdf-to-jpg` → «Назад»; на мобильной ширине навигация переносится; страж зелёный
+- [x] run tests — must pass before task 4
 
 ### Task 4: Управление ресурсами, скачивание, «Стереть сейчас»
 
