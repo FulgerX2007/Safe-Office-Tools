@@ -496,16 +496,18 @@
 `npm run check`: 250 unit-тестов. `npm run e2e`: 39. Покрытие `src/core` + `src/tools`: 93.9% statements / 86.2% branches / 92.0% functions / 96.2% lines. ➕ Порог 80% закреплён в `vitest.config.ts` (`npm run coverage`, шаг в CI). ➕ Добавлены тесты `pwa-register.ts` (покрытие было 10%).
 
 ### Task 15: [Final] Update documentation
-- [ ] README.md:
+- [x] README.md:
   - что это и модель безопасности: заголовки, требование к хостингу, честные формулировки;
   - как проверить, как собрать и сверить хэши;
   - как добавить инструмент
-- [ ] CLAUDE.md:
+- [x] CLAUDE.md:
   - структура и команды;
   - правила: без сетевых вызовов и хранилищ для данных пользователя, без `style=` в шаблонах;
   - `vi.mock('pdfjs-dist')` в unit-тестах;
   - регистрация инструмента
-- [ ] переместить план в `docs/plans/completed/`
+- [x] переместить план в `docs/plans/completed/`
+
+➕ CLAUDE.md создан с нуля (его не было). README описывает и честные оговорки (CSP только заголовком, `'wasm-unsafe-eval'`, счётчик — подсказка, воркер без SRI).
 
 ## Post-Completion
 *Items requiring manual intervention or external systems - no checkboxes, informational only*

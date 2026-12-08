@@ -1,0 +1,75 @@
+# Safe Office Tools — notes for Claude
+
+A static, client-side-only file conversion portal (TypeScript + Vite, no framework, no backend).
+The product promise: **user files never leave the browser**. Every change must keep that true.
+
+## Commands
+
+```bash
+npm run check      # tsc --noEmit + eslint + vitest (run before every commit)
+npm run coverage   # vitest with 80% thresholds for src/core + src/tools
+npm run e2e        # Playwright, Chromium, against `vite build --mode e2e` + `vite preview` (real headers)
+npm run build      # dist/ + _headers + SHA256SUMS
+node scripts/make-fixtures.mjs   # regenerate e2e/fixtures/*.pdf (needs qpdf, python3 + Pillow)
+```
+
+## Layout
+
+- `src/main.ts`: app bootstrap (layout, router, service worker, trust panel).
+- `src/core/`: framework-free building blocks:
+  - `tools.ts`: `Tool` / `ToolRegistry`
+  - `router.ts`: hash routes
+  - `resources.ts`: `createScope` / `wipeAll`
+  - `download.ts`
+  - `sw-register.ts` + `pwa-register.ts`: the service worker
+  - `request-monitor.ts`
+  - `build-info.ts`
+- `src/ui/`: shell and pages:
+  - `dom.ts`: the `h()` element factory
+  - `layout.ts`, `home.ts`, `security-page.ts`, `trust-panel.ts`, `format.ts`
+- `src/tools/catalog.ts`: the list of tools. `src/tools/<id>/`: one folder per tool. In `pdf-to-jpg/`:
+  - `view.ts`: UI with injectable `ViewDeps`
+  - `pdf-loader.ts`, `render.ts`, `convert.ts`, `zip.ts`
+  - `jfif.ts`, `presets.ts`, `page-range.ts`, `filenames.ts`
+- `security/csp.ts`: the single source of truth for CSP and the other security headers.
+- `vite-plugins/`: build plugins:
+  - `csp.ts`: `<meta>` + `_headers`
+  - `pdfjs-assets.ts`: copies cMaps, fonts, wasm and iccs
+  - `sri.ts`
+  - `build-info.ts`
+  - `inputs.ts`: adds the e2e harness in mode `e2e` only
+- `e2e/`:
+  - specs
+  - `fixtures/network-guard.ts`: fails a test on any foreign or non-GET request or CSP violation
+  - `harness/`: test-only page exposing pdf.js internals
+- `docs/plans/`: implementation plans. Finished ones live in `docs/plans/completed/`.
+
+## Rules
+
+- **No network calls with user data, ever.** No new origins in the CSP, no analytics, no CDNs. Everything is served from our own origin.
+- **No persistence of user data.** `localStorage`, `sessionStorage` and `indexedDB` are banned by ESLint. Keep files and passwords in memory only.
+- Register every object URL, canvas or document in a `createScope()` and dispose it on unmount, so "Стереть сейчас" can wipe it.
+- **No inline styles or scripts.** CSP is `style-src 'self'` and `script-src 'self'`. `h()` throws on `style`; use CSS classes in `src/styles.css`. No `innerHTML` with dynamic content.
+- No dynamic `import()` in app code. A lazily loaded chunk would not be covered by SRI. That is why `pwa-register.ts` imports `workbox-window` statically instead of using `virtual:pwa-register`.
+- Keep the build reproducible:
+  - no `Date.now()` or random values at build time;
+  - no source maps;
+  - version and commit come only from `package.json` + `git describe`.
+- Pin exact dependency versions. `pdfjs-dist` upgrades need a full e2e run: resource paths and the wasm fallback behaviour change between majors.
+- UI text is Russian. Code, comments and commit messages are English.
+
+## Testing
+
+- Unit tests run in happy-dom. pdf.js never loads there: mock it with
+  `vi.mock('pdfjs-dist', ...)` and `vi.mock('pdfjs-dist/build/pdf.worker.min.mjs?url', ...)` (see `view.test.ts`, `pdf-loader.test.ts`).
+  Prefer injecting dependencies (`ViewDeps`, `convert({ render, createZip })`, `startServiceWorker({ register })`) over module mocks.
+- Anything that needs a real canvas, pdf.js, CSP or a service worker goes into e2e.
+  - Import `test` / `expect` from `e2e/fixtures/network-guard`, never from `@playwright/test`.
+  - Use `networkGuard.expectViolation(regex)` only in tests that deliberately trigger a block.
+- Scope e2e text assertions to `.result`: messages are duplicated in an sr-only live region.
+
+## Adding a tool
+
+1. Create `src/tools/<id>/index.ts` exporting a `Tool` with a kebab-case `id` (the route `#/<id>`), `status: 'ready'` and `mount(el) → unmount`.
+2. Add one `registry.register(...)` line in `src/tools/catalog.ts`.
+3. Write unit tests next to the code and an e2e spec using the network guard.
