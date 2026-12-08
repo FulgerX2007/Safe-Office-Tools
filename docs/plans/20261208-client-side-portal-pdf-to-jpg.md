@@ -340,13 +340,15 @@
 **Files:**
 - Create: `src/tools/pdf-to-jpg/convert.ts`, `convert.test.ts`
 
-- [ ] `convert({ pdf, pages, dpi, quality, output: 'zip' | 'files', signal, onProgress })`:
+- [x] `convert({ pdf, pages, dpi, quality, output: 'zip' | 'files', signal, onProgress })`:
   - страницы последовательно;
   - `onProgress({ done, total, current })`
-- [ ] `'zip'` → Blob; `'files'` → `{ name, blob }[]`
-- [ ] отмена прерывает текущий рендер, отпускает созданные Blob-ы и бросает `AbortError`
-- [ ] тесты (моки render/zip): порядок, события прогресса, оба вывода, отмена посередине, ошибка на странице N → ошибка с номером страницы
-- [ ] run tests — must pass before task 10
+- [x] `'zip'` → Blob; `'files'` → `{ name, blob }[]`
+- [x] отмена прерывает текущий рендер, отпускает созданные Blob-ы и бросает `AbortError`
+- [x] тесты (моки render/zip): порядок, события прогресса, оба вывода, отмена посередине, ошибка на странице N → ошибка с номером страницы
+- [x] run tests — must pass before task 10
+
+- ➕ Результат также возвращает список уменьшенных страниц и минимальный достигнутый DPI — для предупреждения в UI.
 
 ### Task 10: UI инструмента PDF → JPG (вариант A + элементы C)
 
