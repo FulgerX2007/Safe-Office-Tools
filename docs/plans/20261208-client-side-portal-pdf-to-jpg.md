@@ -189,23 +189,24 @@
 ### Task 2: CSP-заголовки, сетевой страж, тестовый стенд
 
 **Files:**
+- Create: `vite-plugins/inputs.ts`, `vite-plugins/inputs.test.ts` (➕ режимы сборки вынесены в тестируемую функцию)
 - Create: `security/csp.ts`, `security/csp.test.ts`, `vite-plugins/csp.ts`, `vite-plugins/csp.test.ts`, `e2e/fixtures/network-guard.ts`, `e2e/harness/index.html`, `e2e/harness/harness.ts`, `e2e/harness/probe-worker.ts`, `e2e/security.spec.ts`
 - Modify: `vite.config.ts`, `playwright.config.ts`
 
-- [ ] `security/csp.ts`: CSP и дополнительные заголовки (см. Solution Overview); функции `cspHeader()` и `cspMeta()` (без `frame-ancestors`)
-- [ ] `vite-plugins/csp.ts`:
+- [x] `security/csp.ts`: CSP и дополнительные заголовки (см. Solution Overview); функции `cspHeader()` и `cspMeta()` (без `frame-ancestors`)
+- [x] `vite-plugins/csp.ts`:
   - `apply: 'build'`: `<meta http-equiv>` первым элементом `<head>`;
   - генерация `dist/_headers` для всех путей;
   - `preview.headers` — те же заголовки
-- [ ] режим `e2e`: стенд `e2e/harness/` добавляется в `rollupOptions.input` только при `mode === 'e2e'`; проверить, что в production-сборке его нет
-- [ ] `network-guard.ts`: `context.on('request')`, чужой origin / не-GET / `securitypolicyviolation` → падение; `expectViolation(regex)` для намеренных нарушений; подключить ко всем e2e
-- [ ] unit: `cspMeta` не содержит `frame-ancestors`; плагин вставляет мету первой в `<head>` и пишет `_headers`
-- [ ] e2e:
+- [x] режим `e2e`: стенд `e2e/harness/` добавляется в `rollupOptions.input` только при `mode === 'e2e'`; проверить, что в production-сборке его нет
+- [x] `network-guard.ts`: `context.on('request')`, чужой origin / не-GET / `securitypolicyviolation` → падение; `expectViolation(regex)` для намеренных нарушений; подключить ко всем e2e
+- [x] unit: `cspMeta` не содержит `frame-ancestors`; плагин вставляет мету первой в `<head>` и пишет `_headers`
+- [x] e2e:
   - ответы `index.html` и `*.js` содержат CSP-заголовок;
   - `fetch('https://example.com', {method:'POST'})` со страницы отклоняется, и приходит `securitypolicyviolation` с `connect-src`;
   - то же **из пробного воркера** стенда;
   - production-`dist` не содержит `harness`
-- [ ] run tests — must pass before task 3
+- [x] run tests — must pass before task 3
 
 ### Task 3: Реестр инструментов, роутер и оболочка портала (вариант A)
 
