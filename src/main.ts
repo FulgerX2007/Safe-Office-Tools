@@ -1,4 +1,5 @@
 import './styles.css';
+import { wipeAll } from './core/resources';
 import { createRouter, type Router } from './core/router';
 import type { ToolRegistry } from './core/tools';
 import { createCatalog } from './tools/catalog';
@@ -10,7 +11,8 @@ export function mountApp(root: HTMLElement, registry: ToolRegistry = createCatal
   let router: Router | null = null;
   const layout = renderLayout(root, {
     registry,
-    onWipe: () => router?.remount(),
+    // "Стереть сейчас": unmount the view, release everything, start it fresh.
+    onWipe: () => router?.remount(wipeAll),
   });
   router = createRouter({
     outlet: layout.outlet,

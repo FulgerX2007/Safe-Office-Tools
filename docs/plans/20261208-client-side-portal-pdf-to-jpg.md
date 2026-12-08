@@ -238,17 +238,17 @@
 - Create: `src/core/resources.ts`, `src/core/resources.test.ts`, `src/core/download.ts`, `src/core/download.test.ts`
 - Modify: `src/core/router.ts`, `src/ui/layout.ts`
 
-- [ ] `resources.ts`: `createScope()` → `objectUrl(blob)`, `onDispose(fn)`, `dispose()`; глобальный `wipeAll()`
-- [ ] `download.ts`:
+- [x] `resources.ts`: `createScope()` → `objectUrl(blob)`, `onDispose(fn)`, `dispose()`; глобальный `wipeAll()`
+- [x] `download.ts`:
   - `downloadBlob(name, blob, scope)`: временный `<a download>`, URL отзывается через 30 с или при `dispose` scope;
   - `downloadSequential(files, scope, delayMs = 300)`
-- [ ] «Стереть сейчас» → `router.remount()` = `unmount` → `wipeAll()` → `mount`
-- [ ] unit:
+- [x] «Стереть сейчас» → `router.remount()` = `unmount` → `wipeAll()` → `mount`
+- [x] unit:
   - `dispose` отзывает все URL и вызывает все хуки, даже если один бросил исключение; повторный `dispose` безопасен;
   - `downloadBlob` (fake timers): ссылка с правильным именем, URL не отзывается сразу, отзывается через 30 с;
   - `downloadSequential` выдерживает паузу
-- [ ] unit: «Стереть сейчас» на инструменте-заглушке — `unmount`, затем `wipeAll`, затем `mount`
-- [ ] run tests — must pass before task 5
+- [x] unit: «Стереть сейчас» на инструменте-заглушке — `unmount`, затем `wipeAll`, затем `mount`
+- [x] run tests — must pass before task 5
 
 ### Task 5: Диапазон страниц, пресеты, лимиты canvas, имена файлов
 

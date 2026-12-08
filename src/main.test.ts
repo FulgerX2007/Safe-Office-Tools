@@ -24,3 +24,34 @@ describe('mountApp', () => {
     expect(root.querySelector('#old')).toBeNull();
   });
 });
+
+describe('"Стереть сейчас"', () => {
+  it('unmounts the tool, wipes every scope, then mounts it fresh', async () => {
+    const { ToolRegistry } = await import('./core/tools');
+    const { createScope } = await import('./core/resources');
+    const order: string[] = [];
+    const registry = new ToolRegistry();
+    registry.register({
+      id: 'stub',
+      title: 'Stub',
+      description: '',
+      accepts: [],
+      status: 'ready',
+      mount: (el) => {
+        order.push('mount');
+        el.textContent = 'stub';
+        const scope = createScope();
+        scope.onDispose(() => order.push('wipe'));
+        return () => order.push('unmount');
+      },
+    });
+    history.replaceState(null, '', '#/stub');
+    const root = document.createElement('div');
+    router = mountApp(root, registry);
+    order.length = 0;
+    const btn = [...root.querySelectorAll('button')].find((b) => b.textContent === 'Стереть сейчас')!;
+    btn.click();
+    expect(order).toEqual(['unmount', 'wipe', 'mount']);
+    expect(root.querySelector('main')?.textContent).toBe('stub');
+  });
+});
