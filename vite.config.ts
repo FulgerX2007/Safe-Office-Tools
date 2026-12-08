@@ -1,7 +1,9 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import pkg from './package.json' with { type: 'json' };
 import { securityHeaders } from './security/csp.ts';
+import { buildDefines, buildInfo } from './vite-plugins/build-info.ts';
 import { cspPlugin } from './vite-plugins/csp.ts';
 import { buildInputs } from './vite-plugins/inputs.ts';
 import { pdfjsAssetsPlugin } from './vite-plugins/pdfjs-assets.ts';
@@ -10,6 +12,8 @@ const root = fileURLToPath(new URL('.', import.meta.url));
 
 export default defineConfig(({ mode }) => ({
   base: './',
+  // Version + commit for the trust panel.
+  define: buildDefines(buildInfo(pkg.version)),
   plugins: [
     cspPlugin(),
     pdfjsAssetsPlugin(),

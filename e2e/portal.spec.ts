@@ -26,7 +26,7 @@ test('unknown route falls back to home', async ({ page }) => {
 
 test('security page is reachable from the header', async ({ page }) => {
   await page.goto('./');
-  await page.getByRole('link', { name: 'Как это проверить?' }).click();
+  await page.locator('header').getByRole('link', { name: 'Как это проверить?' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Как это проверить');
 });
 

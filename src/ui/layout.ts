@@ -11,9 +11,11 @@ export interface Layout {
 export interface LayoutOptions {
   registry: ToolRegistry;
   onWipe: () => void;
+  /** Trust panel (live facts about the page), shown in the footer. */
+  trust?: HTMLElement;
 }
 
-export function renderLayout(root: HTMLElement, { registry, onWipe }: LayoutOptions): Layout {
+export function renderLayout(root: HTMLElement, { registry, onWipe, trust }: LayoutOptions): Layout {
   const navItems = registry.list().map((tool) =>
     tool.status === 'ready'
       ? h('a', { class: 'nav-link', href: `#/${tool.id}`, 'data-route': tool.id }, tool.title)
@@ -50,6 +52,7 @@ export function renderLayout(root: HTMLElement, { registry, onWipe }: LayoutOpti
   const footer = h(
     'footer',
     { class: 'site-footer' },
+    trust ? h('div', { class: 'container' }, trust) : null,
     h(
       'div',
       { class: 'container footer-row' },

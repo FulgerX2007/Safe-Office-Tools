@@ -418,22 +418,24 @@
 - Create: `src/ui/trust-panel.ts`, `trust-panel.test.ts`, `src/ui/security-page.ts`, `e2e/trust.spec.ts`
 - Modify: `src/ui/layout.ts`, `src/main.ts`, `vite.config.ts`
 
-- [ ] `trust-panel.ts`:
+- [x] `trust-panel.ts`:
   - «Запросы на другие хосты: N» (только cross-origin записи `PerformanceObserver`; при N > 0 — список хостов);
   - «Офлайн: готов / нет» из `sw-register`;
   - версия и коммит из `git describe`, вшитые через `define`
-- [ ] `security-page.ts` (`#/security`):
+- [x] `security-page.ts` (`#/security`):
   - что происходит с файлом;
   - CSP-заголовок — главная гарантия, счётчик — подсказка (и почему);
   - проверка через DevTools → Network и при отключённой сети;
   - сверка SHA256SUMS с релизом (главная проверка), SRI — дополнительная защита;
   - ссылка на исходники
-- [ ] unit:
+- [x] unit:
   - cross-origin запись увеличивает счётчик и показывает хост;
   - same-origin загрузка cMap **не** считается;
   - без `PerformanceObserver` — нейтральный статус, а не ложный «0»
-- [ ] e2e: после конвертации счётчик = 0; `#/security` открывается из шапки
-- [ ] run tests — must pass before task 13
+- [x] e2e: после конвертации счётчик = 0; `#/security` открывается из шапки
+- [x] run tests — must pass before task 13
+
+➕ Счётчик вынесен в `src/core/request-monitor.ts` (панель только отображает); версия = `package.json` + `git describe --tags --always --dirty` (`vite-plugins/build-info.ts`, вне git — `unknown`). Панель живёт в подвале (`renderLayout({ trust })`). Добавлен unit-тест страницы `#/security` (CSP в `<pre>` берётся из `security/csp.ts`, то есть совпадает с реальным заголовком). e2e дополнительно сверяет счётчик с `performance.getEntriesByType('resource')`.
 
 ### Task 13: Воспроизводимая сборка, SRI, полный CI
 

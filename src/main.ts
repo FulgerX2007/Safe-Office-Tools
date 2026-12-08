@@ -1,4 +1,6 @@
 import './styles.css';
+import { APP_COMMIT, APP_VERSION } from './core/build-info';
+import { createRequestMonitor } from './core/request-monitor';
 import { wipeAll } from './core/resources';
 import { createRouter, type Router } from './core/router';
 import { startServiceWorker } from './core/sw-register';
@@ -7,11 +9,17 @@ import { createCatalog } from './tools/catalog';
 import { homePage } from './ui/home';
 import { renderLayout } from './ui/layout';
 import { securityPage } from './ui/security-page';
+import { trustPanel } from './ui/trust-panel';
 
-export function mountApp(root: HTMLElement, registry: ToolRegistry = createCatalog()): Router {
+export interface AppOptions {
+  trust?: HTMLElement;
+}
+
+export function mountApp(root: HTMLElement, registry: ToolRegistry = createCatalog(), { trust }: AppOptions = {}): Router {
   let router: Router | null = null;
   const layout = renderLayout(root, {
     registry,
+    trust,
     // "Стереть сейчас": unmount the view, release everything, start it fresh.
     onWipe: () => router?.remount(wipeAll),
   });
@@ -28,6 +36,7 @@ export function mountApp(root: HTMLElement, registry: ToolRegistry = createCatal
 
 const root = document.getElementById('app');
 if (root) {
-  mountApp(root);
-  startServiceWorker({ host: document.body });
+  const offline = startServiceWorker({ host: document.body });
+  const panel = trustPanel({ monitor: createRequestMonitor(), offline, version: APP_VERSION, commit: APP_COMMIT });
+  mountApp(root, createCatalog(), { trust: panel.el });
 }

@@ -55,3 +55,13 @@ describe('"Стереть сейчас"', () => {
     expect(root.querySelector('main')?.textContent).toBe('stub');
   });
 });
+
+describe('trust panel slot', () => {
+  it('puts the given trust panel into the footer', () => {
+    const root = document.createElement('div');
+    const trust = document.createElement('section');
+    trust.className = 'trust';
+    router = mountApp(root, undefined, { trust });
+    expect(root.querySelector('footer .trust')).toBe(trust);
+  });
+});

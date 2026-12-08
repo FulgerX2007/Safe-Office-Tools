@@ -411,6 +411,90 @@ a.card:hover {
   font-size: 15px;
 }
 
+/* Text pages (#/security) */
+.doc {
+  max-width: 720px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.doc h1 {
+  margin: 0 0 4px;
+}
+.doc-section h2 {
+  margin: 24px 0 8px;
+  font-size: 20px;
+}
+.doc-section p,
+.doc-section li {
+  line-height: 1.6;
+}
+.doc-section li + li {
+  margin-top: 6px;
+}
+.doc code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--accent-soft);
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+.doc-code {
+  margin: 12px 0;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.doc a {
+  color: var(--accent);
+}
+
+/* Trust panel (footer) */
+.trust {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+  padding-block: 12px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.trust-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin: 0;
+  flex: 1;
+}
+.trust-item {
+  display: flex;
+  gap: 6px;
+}
+.trust-item dt {
+  color: var(--muted);
+}
+.trust-item dt::after {
+  content: ':';
+}
+.trust-item dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.trust-item dd.trust-bad {
+  color: var(--danger);
+}
+.trust-link {
+  color: var(--accent);
+  font-weight: 500;
+}
+
 /* Update banner (service worker found a new version) */
 .update-banner {
   position: fixed;
