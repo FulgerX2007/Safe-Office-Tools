@@ -465,15 +465,35 @@
 ➕ SRI считает пути относительно самой HTML-страницы (нужно для `e2e/harness/index.html`); неизвестный локальный файл — ошибка сборки, а не тихий пропуск. e2e сверяет `integrity` с SHA-384 реально отданных байтов. Локально: две сборки в разных каталогах → `SHA256SUMS` идентичны (210 файлов), абсолютных путей в `dist` нет.
 
 ### Task 14: Verify acceptance criteria
-- [ ] требования из Overview реализованы: диапазон, пресеты/DPI/качество, ZIP/по одной, пароль, CSP заголовком (включая воркер), офлайн, SHA256SUMS/SRI, «Стереть сейчас»
-- [ ] крайние случаи:
+- [x] требования из Overview реализованы: диапазон, пресеты/DPI/качество, ZIP/по одной, пароль, CSP заголовком (включая воркер), офлайн, SHA256SUMS/SRI, «Стереть сейчас»
+- [x] крайние случаи:
   - 1 страница и 200+ страниц (предупреждение о памяти, отмена);
   - огромная страница (уменьшение DPI);
   - повёрнутые страницы, JPX, CJK;
   - неверный пароль, не-PDF, пустой файл
-- [ ] `npm run check`
-- [ ] `npm run e2e`
-- [ ] покрытие unit-тестами `src/core` и `src/tools` ≥ 80% (`vitest --coverage`)
+- [x] `npm run check`
+- [x] `npm run e2e`
+- [x] покрытие unit-тестами `src/core` и `src/tools` ≥ 80% (`vitest --coverage`)
+
+Результат проверки:
+
+| Требование / случай | Где проверено |
+|---|---|
+| Диапазон страниц | `page-range.test.ts`, `view.test.ts`, e2e «one page, one by one», «thumbnails» |
+| Пресеты / DPI / качество | `presets.test.ts`, `view.test.ts`, e2e `render.spec.ts` (размер, JFIF DPI, качество) |
+| ZIP / по одной | `zip.test.ts`, `convert.test.ts`, e2e (распаковка ZIP, одиночная загрузка) |
+| Пароль (неверный → верный) | `pdf-loader.test.ts`, `view.test.ts`, e2e |
+| CSP заголовком, включая воркер | e2e `security.spec.ts` (страница и воркер не могут POST наружу) |
+| Офлайн | e2e `offline.spec.ts` (precache + конвертация без сети) |
+| SHA256SUMS / SRI | `sri.test.ts`, e2e SRI, две сборки в разных каталогах (локально и в CI) |
+| «Стереть сейчас» | `main.test.ts`, e2e |
+| 1 страница | e2e `trust.spec.ts` (`cjk.pdf`) |
+| 250 страниц: предупреждение о памяти, отмена | ➕ `view.test.ts`, ➕ e2e с новой фикстурой `many-250p.pdf` (5/5 прогонов) |
+| Огромная страница → уменьшение DPI | `presets.test.ts`, `render.test.ts`, `convert.test.ts`, `view.test.ts` |
+| Повёрнутые страницы, JPX, CJK | e2e `render.spec.ts`, `pdf-loader.spec.ts` |
+| Неверный пароль, не-PDF, пустой файл | e2e (➕ пустой файл через UI) |
+
+`npm run check`: 250 unit-тестов. `npm run e2e`: 39. Покрытие `src/core` + `src/tools`: 93.9% statements / 86.2% branches / 92.0% functions / 96.2% lines. ➕ Порог 80% закреплён в `vitest.config.ts` (`npm run coverage`, шаг в CI). ➕ Добавлены тесты `pwa-register.ts` (покрытие было 10%).
 
 ### Task 15: [Final] Update documentation
 - [ ] README.md:

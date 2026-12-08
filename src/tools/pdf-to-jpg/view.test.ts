@@ -170,6 +170,17 @@ describe('ready state', () => {
     expect($('.warnings').textContent).toMatch(/разрешение будет уменьшено/);
   });
 
+  it('warns about memory for a 250-page document at maximum quality', async () => {
+    const pdf = fakePdf(250);
+    await openReady({ openPdf: vi.fn(async () => pdf) as unknown as ViewDeps['openPdf'] });
+    const memoryWarning = () => /займёт около .* памяти/.test($('.warnings').textContent ?? '');
+    expect(memoryWarning()).toBe(false); // 250 × A4 @ 150 DPI ≈ 140 MB
+    $('[data-preset="max"]').click();
+    expect(memoryWarning()).toBe(true); // 250 × A4 @ 300 DPI ≈ 760 MB
+    type($<HTMLInputElement>('#range'), '1-10');
+    expect(memoryWarning()).toBe(false);
+  });
+
   it('suggests the ZIP for many files', async () => {
     const pdf = fakePdf(MANY_FILES + 2);
     await openReady({ openPdf: vi.fn(async () => pdf) as unknown as ViewDeps['openPdf'] });

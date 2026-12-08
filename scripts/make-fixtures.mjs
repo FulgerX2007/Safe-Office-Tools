@@ -46,6 +46,18 @@ async function sample() {
   return save(doc);
 }
 
+// 250 A4 pages sharing one content stream: small file, many pages (memory warning, cancel).
+async function many(count = 250) {
+  const doc = await newDoc();
+  doc.setTitle(`${count} pages`);
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  for (let i = 1; i <= count; i++) {
+    const page = doc.addPage(A4);
+    page.drawText(`Page ${i} of ${count}`, { x: 56, y: A4[1] - 100, size: 28, font });
+  }
+  return save(doc);
+}
+
 function jp2Bytes(dir) {
   const path = join(dir, 'tile.jp2');
   execFileSync('python3', ['-I', '-c', `
@@ -110,6 +122,7 @@ try {
   writeFileSync(join(OUT, 'cjk.pdf'), await cjk());
   writeFileSync(join(OUT, 'not-a-pdf.pdf'), Buffer.concat([Buffer.from('%PDF-1.7\n'), Buffer.from('this is not a pdf body\n'.repeat(20))]));
   writeFileSync(join(OUT, 'empty.pdf'), Buffer.alloc(0));
+  writeFileSync(join(OUT, 'many-250p.pdf'), await many());
   writeFileSync(join(OUT, 'truncated.pdf'), Buffer.from(samplePdf).subarray(0, Math.floor(samplePdf.length * 0.6)));
   // AES-256, password "test123". The file key is random, so protected.pdf differs on every run
   // (all other fixtures are byte-identical); --static-id/--static-aes-iv keep the rest stable.

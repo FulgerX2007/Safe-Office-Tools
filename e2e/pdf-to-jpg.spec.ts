@@ -81,3 +81,25 @@ test('"Стереть сейчас" returns to an empty tool', async ({ page }) 
   await expect(page.getByText('Перетащите PDF сюда или нажмите, чтобы выбрать')).toBeVisible();
   await expect(page.getByText('sample-3p.pdf')).toHaveCount(0);
 });
+
+test('empty file → readable error', async ({ page }) => {
+  await openTool(page, 'empty.pdf');
+  await expect(page.getByRole('alert')).toContainText('Файл пустой');
+});
+
+test('250 pages: memory warning at maximum quality, and a long run can be cancelled', async ({ page }) => {
+  await openTool(page, 'many-250p.pdf');
+  await expect(page.getByText('Выбрано 250 из 250')).toBeVisible();
+  const warning = page.locator('.warnings').getByText(/займёт около .* памяти/);
+  await expect(warning).toBeHidden();
+  await page.locator('[data-preset="max"]').click();
+  await expect(warning).toBeVisible();
+
+  let downloaded = false;
+  page.on('download', () => (downloaded = true));
+  await page.getByRole('button', { name: 'Конвертировать и скачать ZIP' }).click();
+  await expect(page.locator('progress')).toBeVisible();
+  await page.getByRole('button', { name: 'Отменить' }).click();
+  await expect(page.locator('.result').getByText('Конвертация отменена')).toBeVisible();
+  expect(downloaded).toBe(false);
+});
