@@ -1,7 +1,7 @@
 import type { RequestMonitor } from '../core/request-monitor';
-import type { OfflineController, OfflineStatus } from '../core/sw-register';
+import type { OfflineController } from '../core/sw-register';
 import { h } from './dom';
-import { plural } from './format';
+import { t } from '../i18n';
 
 export interface TrustPanelOptions {
   monitor: RequestMonitor;
@@ -15,14 +15,9 @@ export interface TrustPanel {
   dispose(): void;
 }
 
-const OFFLINE_TEXT: Record<OfflineStatus, string> = {
-  ready: 'готов',
-  pending: 'готовится…',
-  unsupported: 'недоступен в этом браузере',
-};
-
 /** Live "what is this page doing" facts, shown in the footer. */
 export function trustPanel({ monitor, offline, version, commit }: TrustPanelOptions): TrustPanel {
+  const m = t().trust;
   const requests = h('dd', { 'data-trust': 'requests' });
   const offlineValue = h('dd', { 'data-trust': 'offline' });
 
@@ -30,22 +25,22 @@ export function trustPanel({ monitor, offline, version, commit }: TrustPanelOpti
 
   const el = h(
     'section',
-    { class: 'trust', 'aria-label': 'Что делает эта страница' },
+    { class: 'trust', 'aria-label': m.label },
     h(
       'dl',
       { class: 'trust-list' },
-      item('Запросы на другие хосты', requests),
-      item('Офлайн-режим', offlineValue),
-      item('Версия', h('dd', { 'data-trust': 'version' }, `${version} · ${commit}`)),
+      item(m.requests, requests),
+      item(m.offline, offlineValue),
+      item(m.version, h('dd', { 'data-trust': 'version' }, `${version} · ${commit}`)),
     ),
-    h('a', { class: 'trust-link', href: '#/security' }, 'Как это проверить?'),
+    h('a', { class: 'trust-link', href: '#/security' }, t().layout.verify),
   );
 
   const renderRequests = () => {
     requests.classList.remove('trust-bad');
     if (!monitor.supported) {
       // Unknown is not the same as zero: never show a false "0".
-      requests.textContent = 'браузер не сообщает';
+      requests.textContent = m.unknown;
       return;
     }
     const n = monitor.count();
@@ -54,13 +49,13 @@ export function trustPanel({ monitor, offline, version, commit }: TrustPanelOpti
       return;
     }
     requests.classList.add('trust-bad');
-    requests.textContent = `${n} ${plural(n, 'запрос', 'запроса', 'запросов')}: ${monitor.hosts().join(', ')}`;
+    requests.textContent = m.foreign(n, monitor.hosts().join(', '));
   };
 
   renderRequests();
   const offRequests = monitor.subscribe(renderRequests);
   const offOffline = offline.subscribe((status) => {
-    offlineValue.textContent = OFFLINE_TEXT[status];
+    offlineValue.textContent = m.offlineStatus[status];
   });
 
   return {

@@ -13,7 +13,8 @@ export default defineConfig({
     baseURL: `http://localhost:${PORT}/`,
     trace: 'off',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  // Specs assert Russian texts; e2e/i18n.spec.ts overrides the locale per test.
+  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], locale: 'ru-RU' } }],
   webServer: {
     // e2e runs against a production-like build served with production headers
     command: `npm run build:e2e && npx vite preview --mode e2e --outDir dist-e2e --port ${PORT} --strictPort`,

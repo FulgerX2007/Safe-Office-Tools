@@ -3,7 +3,8 @@ import { downloadBlob, downloadSequential } from '../../core/download';
 import { createScope, type Scope } from '../../core/resources';
 import type { Unmount } from '../../core/tools';
 import { h, icon, ICONS } from '../../ui/dom';
-import { filesWord, formatBytes, pagesWord } from '../../ui/format';
+import { t } from '../../i18n';
+import { formatBytes } from '../../ui/format';
 import { convert, PageConvertError, type ConvertResult } from './convert';
 import { baseName } from './filenames';
 import { formatPageRange, parsePageRange } from './page-range';
@@ -95,14 +96,15 @@ class ThumbQueue {
 }
 
 export function mountPdfToJpg(el: HTMLElement, deps: ViewDeps = defaultDeps()): Unmount {
-  /** Everything tied to the current file; replaced on "Очистить"/new file. */
+  /** Everything tied to the current file; replaced on "Clear" / a new file. */
   let session: Scope | null = null;
   let disposed = false;
+  const m = t().pdf;
 
   const root = h('div', { class: 'tool' });
   const status = h('p', { class: 'sr-only', 'aria-live': 'polite' });
   el.replaceChildren(
-    h('div', { class: 'tool-head' }, h('h1', {}, 'PDF в JPG'), h('p', { class: 'lead' }, 'Каждая страница превращается в отдельную картинку. Обработка идёт на вашем устройстве — документ никуда не отправляется.')),
+    h('div', { class: 'tool-head' }, h('h1', {}, m.title), h('p', { class: 'lead' }, m.lead)),
     root,
     status,
   );
@@ -127,8 +129,8 @@ export function mountPdfToJpg(el: HTMLElement, deps: ViewDeps = defaultDeps()): 
       'label',
       { class: 'dropzone', for: 'pdf-file' },
       icon(ICONS.file, 40),
-      h('span', { class: 'dropzone-title' }, 'Перетащите PDF сюда или нажмите, чтобы выбрать'),
-      h('span', { class: 'dropzone-hint' }, 'Файл открывается только в этой вкладке и никуда не загружается'),
+      h('span', { class: 'dropzone-title' }, m.drop),
+      h('span', { class: 'dropzone-hint' }, m.dropHint),
     );
     zone.addEventListener('dragover', (e) => {
       e.preventDefault();
@@ -151,18 +153,18 @@ export function mountPdfToJpg(el: HTMLElement, deps: ViewDeps = defaultDeps()): 
       const input = h('input', { type: 'password', id: 'pdf-password', autocomplete: 'off', class: 'input', required: true });
       const finish = (value: string | null) => {
         input.value = '';
-        root.replaceChildren(h('p', { class: 'muted' }, 'Проверяем пароль…'));
+        root.replaceChildren(h('p', { class: 'muted' }, m.checkingPassword));
         resolve(value);
       };
       const form = h(
         'form',
         { class: 'panel password-form' },
-        h('h2', {}, 'Файл защищён паролем'),
-        reason === 'incorrect' ? h('p', { class: 'alert', role: 'alert' }, 'Неверный пароль. Попробуйте ещё раз.') : null,
-        h('label', { for: 'pdf-password', class: 'field-label' }, 'Пароль'),
+        h('h2', {}, m.passwordTitle),
+        reason === 'incorrect' ? h('p', { class: 'alert', role: 'alert' }, m.wrongPassword) : null,
+        h('label', { for: 'pdf-password', class: 'field-label' }, m.password),
         input,
-        h('p', { class: 'muted small' }, 'Пароль используется только чтобы открыть файл в этой вкладке. Мы его не сохраняем.'),
-        h('div', { class: 'row' }, h('button', { type: 'submit', class: 'btn btn--primary' }, 'Открыть'), h('button', { type: 'button', class: 'btn', onClick: () => finish(null) }, 'Отмена')),
+        h('p', { class: 'muted small' }, m.passwordNote),
+        h('div', { class: 'row' }, h('button', { type: 'submit', class: 'btn btn--primary' }, m.open), h('button', { type: 'button', class: 'btn', onClick: () => finish(null) }, m.cancel)),
       );
       form.addEventListener('submit', (e) => {
         e.preventDefault();
@@ -177,7 +179,7 @@ export function mountPdfToJpg(el: HTMLElement, deps: ViewDeps = defaultDeps()): 
     endSession();
     const scope = createScope();
     session = scope;
-    root.replaceChildren(h('p', { class: 'muted' }, `Открываем ${file.name}…`));
+    root.replaceChildren(h('p', { class: 'muted' }, m.opening(file.name)));
     const ctrl = new AbortController();
     scope.onDispose(() => ctrl.abort());
     let pdf: OpenedPdf;
@@ -186,7 +188,7 @@ export function mountPdfToJpg(el: HTMLElement, deps: ViewDeps = defaultDeps()): 
     } catch (e) {
       if (session !== scope) return;
       if (e instanceof PdfCancelledError) return showEmpty();
-      return showEmpty(e instanceof PdfInvalidError ? `${e.message}. Выберите другой файл.` : 'Не удалось открыть файл.');
+      return showEmpty(e instanceof PdfInvalidError ? m.chooseAnother(e.message) : m.openFailed);
     }
     if (session !== scope) {
       void pdf.destroy();
@@ -212,16 +214,16 @@ export function mountPdfToJpg(el: HTMLElement, deps: ViewDeps = defaultDeps()): 
     // File card
     const fileCard = h(
       'section',
-      { class: 'panel file-card', 'aria-label': 'Файл' },
+      { class: 'panel file-card', 'aria-label': m.file },
       h('div', { class: 'file-badge', 'aria-hidden': 'true' }, 'PDF'),
       h(
         'div',
         { class: 'file-meta' },
         h('div', { class: 'file-name' }, file.name),
-        h('div', { class: 'muted small' }, `${total} ${pagesWord(total)} · ${formatBytes(file.size)}${pdf.encrypted ? ' · защищён паролем' : ''}`),
+        h('div', { class: 'muted small' }, `${m.pages(total)} · ${formatBytes(file.size)}${pdf.encrypted ? ` · ${m.protected}` : ''}`),
       ),
-      h('button', { type: 'button', class: 'btn', onClick: () => showEmpty() }, 'Заменить файл'),
-      h('button', { type: 'button', class: 'btn btn--danger', onClick: () => showEmpty() }, 'Очистить'),
+      h('button', { type: 'button', class: 'btn', onClick: () => showEmpty() }, m.replace),
+      h('button', { type: 'button', class: 'btn btn--danger', onClick: () => showEmpty() }, m.clear),
     );
 
     // Presets
@@ -229,8 +231,8 @@ export function mountPdfToJpg(el: HTMLElement, deps: ViewDeps = defaultDeps()): 
       h(
         'button',
         { type: 'button', role: 'radio', class: 'preset', 'data-preset': p.id, onClick: () => applyPreset(p.id) },
-        h('span', { class: 'preset-title' }, p.title),
-        h('span', { class: 'preset-meta' }, `${p.dpi} DPI · качество ${Math.round(p.quality * 100)}%`),
+        h('span', { class: 'preset-title' }, m.presetNames[p.id]),
+        h('span', { class: 'preset-meta' }, m.dpiQuality(p.dpi, Math.round(p.quality * 100))),
         h('span', { class: 'preset-size muted' }),
       ),
     );
@@ -240,18 +242,18 @@ export function mountPdfToJpg(el: HTMLElement, deps: ViewDeps = defaultDeps()): 
     const warnings = h('div', { class: 'warnings', 'aria-live': 'polite' });
     const settingsPanel = h(
       'section',
-      { class: 'panel', 'aria-label': 'Настройки' },
-      h('h2', { class: 'h2' }, 'Для чего нужны картинки?'),
-      h('div', { class: 'presets', role: 'radiogroup', 'aria-label': 'Назначение' }, ...presetButtons),
+      { class: 'panel', 'aria-label': m.settings },
+      h('h2', { class: 'h2' }, m.purposeTitle),
+      h('div', { class: 'presets', role: 'radiogroup', 'aria-label': m.purpose }, ...presetButtons),
       h(
         'details',
         { class: 'fine' },
-        h('summary', {}, 'Тонкая настройка DPI и качества'),
+        h('summary', {}, m.fine),
         h(
           'div',
           { class: 'fine-grid' },
-          h('div', { class: 'field' }, h('label', { for: 'dpi', class: 'field-label' }, `Разрешение, DPI (${DPI_MIN}–${DPI_MAX})`), dpiInput),
-          h('div', { class: 'field' }, h('label', { for: 'quality', class: 'field-label' }, 'Качество JPEG ', qualityOut), qualityInput),
+          h('div', { class: 'field' }, h('label', { for: 'dpi', class: 'field-label' }, m.dpiLabel(DPI_MIN, DPI_MAX)), dpiInput),
+          h('div', { class: 'field' }, h('label', { for: 'quality', class: 'field-label' }, m.qualityLabel, qualityOut), qualityInput),
         ),
       ),
       warnings,
@@ -259,7 +261,7 @@ export function mountPdfToJpg(el: HTMLElement, deps: ViewDeps = defaultDeps()): 
 
     // Page range + thumbnails
     const rangeInput = h('input', { type: 'text', id: 'range', class: 'input', inputmode: 'numeric', autocomplete: 'off', 'aria-describedby': 'range-hint', spellcheck: 'false' });
-    const rangeHint = h('p', { id: 'range-hint', class: 'muted small' }, 'Например: 1-3, 5, 8-12. Пусто — все страницы.');
+    const rangeHint = h('p', { id: 'range-hint', class: 'muted small' }, m.rangeHint);
     const checkboxes: HTMLInputElement[] = [];
     const thumbCanvases: HTMLCanvasElement[] = [];
     const tiles = Array.from({ length: total }, (_, i) => {
@@ -275,31 +277,31 @@ export function mountPdfToJpg(el: HTMLElement, deps: ViewDeps = defaultDeps()): 
       checkboxes.push(cb);
       const canvas = h('canvas', { class: 'thumb-canvas', 'aria-hidden': 'true' });
       thumbCanvases.push(canvas);
-      return h('label', { class: 'thumb', 'data-page': n }, h('span', { class: 'thumb-frame' }, canvas), h('span', { class: 'thumb-label' }, cb, `Стр. ${n}`));
+      return h('label', { class: 'thumb', 'data-page': n }, h('span', { class: 'thumb-frame' }, canvas), h('span', { class: 'thumb-label' }, cb, m.pageShort(n)));
     });
-    const selectAll = h('button', { type: 'button', class: 'btn btn--link', onClick: () => setSelection(Array.from({ length: total }, (_, i) => i + 1)) }, 'Выбрать все');
-    const selectNone = h('button', { type: 'button', class: 'btn btn--link', onClick: () => setSelection([]) }, 'Снять выбор');
+    const selectAll = h('button', { type: 'button', class: 'btn btn--link', onClick: () => setSelection(Array.from({ length: total }, (_, i) => i + 1)) }, m.selectAll);
+    const selectNone = h('button', { type: 'button', class: 'btn btn--link', onClick: () => setSelection([]) }, m.selectNone);
     const pagesPanel = h(
       'section',
-      { class: 'pages', 'aria-label': 'Страницы документа' },
-      h('div', { class: 'pages-head' }, h('h2', { class: 'h2' }, 'Страницы'), h('div', { class: 'row' }, selectAll, selectNone)),
-      h('div', { class: 'field range-field' }, h('label', { for: 'range', class: 'field-label' }, 'Какие страницы конвертировать'), rangeInput, rangeHint),
+      { class: 'pages', 'aria-label': m.documentPages },
+      h('div', { class: 'pages-head' }, h('h2', { class: 'h2' }, m.pagesTitle), h('div', { class: 'row' }, selectAll, selectNone)),
+      h('div', { class: 'field range-field' }, h('label', { for: 'range', class: 'field-label' }, m.rangeLabel), rangeInput, rangeHint),
       h('div', { class: 'thumbs' }, ...tiles),
     );
 
     // Actions
     const summary = h('div', { class: 'summary-title' });
     const summaryMeta = h('div', { class: 'muted small' });
-    const zipBtn = h('button', { type: 'button', class: 'btn btn--primary btn--lg', onClick: () => void run('zip') }, 'Конвертировать и скачать ZIP');
-    const filesBtn = h('button', { type: 'button', class: 'btn btn--lg', onClick: () => void run('files') }, 'Скачать по одной');
-    const manyHint = h('p', { class: 'muted small', hidden: true }, `Больше ${MANY_FILES} файлов браузер может заблокировать — удобнее скачать ZIP.`);
+    const zipBtn = h('button', { type: 'button', class: 'btn btn--primary btn--lg', onClick: () => void run('zip') }, m.zip);
+    const filesBtn = h('button', { type: 'button', class: 'btn btn--lg', onClick: () => void run('files') }, m.oneByOne);
+    const manyHint = h('p', { class: 'muted small', hidden: true }, m.manyFiles(MANY_FILES));
     const progress = h('progress', { class: 'progress', max: 1, value: 0, hidden: true });
     const progressText = h('span', { class: 'small', hidden: true });
-    const cancelBtn = h('button', { type: 'button', class: 'btn', hidden: true, onClick: () => converting?.abort() }, 'Отменить');
+    const cancelBtn = h('button', { type: 'button', class: 'btn', hidden: true, onClick: () => converting?.abort() }, m.stop);
     const result = h('div', { class: 'result', 'aria-live': 'polite' });
     const actions = h(
       'section',
-      { class: 'panel actions', 'aria-label': 'Скачать' },
+      { class: 'panel actions', 'aria-label': m.download },
       h('div', { class: 'summary' }, summary, summaryMeta, manyHint),
       h('div', { class: 'row' }, filesBtn, zipBtn),
       h('div', { class: 'progress-row' }, progress, progressText, cancelBtn),
@@ -349,7 +351,7 @@ export function mountPdfToJpg(el: HTMLElement, deps: ViewDeps = defaultDeps()): 
 
     function setRangeError(message: string | null) {
       rangeValid = message === null;
-      rangeHint.textContent = message ?? 'Например: 1-3, 5, 8-12. Пусто — все страницы.';
+      rangeHint.textContent = message ?? m.rangeHint;
       rangeHint.classList.toggle('error-text', !rangeValid);
       if (rangeValid) rangeInput.removeAttribute('aria-invalid');
       else rangeInput.setAttribute('aria-invalid', 'true');
@@ -375,12 +377,12 @@ export function mountPdfToJpg(el: HTMLElement, deps: ViewDeps = defaultDeps()): 
 
       for (const [i, p] of PRESETS.entries()) {
         const size = clampScale(firstPage, p.dpi, deps.limits);
-        presetButtons[i]!.querySelector('.preset-size')!.textContent = `≈ ${formatBytes(estimateBytes(size.width * size.height, p.quality))} на страницу`;
+        presetButtons[i]!.querySelector('.preset-size')!.textContent = m.perPage(formatBytes(estimateBytes(size.width * size.height, p.quality)));
       }
 
       const count = rangeValid ? selected.size : 0;
-      summary.textContent = rangeValid ? `Выбрано ${count} из ${total}` : 'Исправьте список страниц';
-      summaryMeta.textContent = `${count} ${filesWord(count)} JPG · ${settings.dpi} DPI · качество ${settings.qualityPct}%`;
+      summary.textContent = rangeValid ? m.selected(count, total) : m.fixRange;
+      summaryMeta.textContent = `${m.files(count)} JPG · ${m.dpiQuality(settings.dpi, settings.qualityPct)}`;
       const busy = converting !== null;
       zipBtn.disabled = busy || count === 0;
       filesBtn.disabled = busy || count === 0;
@@ -389,8 +391,8 @@ export function mountPdfToJpg(el: HTMLElement, deps: ViewDeps = defaultDeps()): 
       const size = clampScale(firstPage, settings.dpi, deps.limits);
       const est = estimateBytes(size.width * size.height, settings.qualityPct / 100) * count;
       const warn: HTMLElement[] = [];
-      if (size.downscaled) warn.push(h('p', { class: 'warning' }, `На этом устройстве браузер не может нарисовать такую большую картинку — разрешение будет уменьшено примерно до ${size.effectiveDpi} DPI.`));
-      if (est > MEMORY_WARNING_BYTES) warn.push(h('p', { class: 'warning' }, `Результат займёт около ${formatBytes(est)} памяти. На телефоне может не хватить — уменьшите DPI или выберите меньше страниц.`));
+      if (size.downscaled) warn.push(h('p', { class: 'warning' }, m.downscaleWarning(size.effectiveDpi)));
+      if (est > MEMORY_WARNING_BYTES) warn.push(h('p', { class: 'warning' }, m.memoryWarning(formatBytes(est))));
       warnings.replaceChildren(...warn);
     }
 
@@ -449,28 +451,28 @@ export function mountPdfToJpg(el: HTMLElement, deps: ViewDeps = defaultDeps()): 
           onProgress: (p) => {
             progress.max = p.total;
             progress.value = p.done;
-            progressText.textContent = p.current === null ? 'Готово' : `Страница ${p.current} (${p.done + 1} из ${p.total})`;
+            progressText.textContent = p.current === null ? m.progressDone : m.progressPage(p.current, p.done + 1, p.total);
           },
         });
         if (scope.disposed) return;
         let doneText: string;
         if (res.kind === 'zip') {
           deps.downloadBlob(res.file.name, res.file.blob, scope);
-          doneText = `Готово: ${res.file.name} (${formatBytes(res.file.blob.size)})`;
+          doneText = m.doneZip(res.file.name, formatBytes(res.file.blob.size));
         } else {
           const sent = await deps.downloadSequential(res.files, scope, 300, ctrl.signal);
-          doneText = `Готово: скачано ${sent} ${filesWord(sent)}`;
+          doneText = m.doneFiles(m.files(sent));
         }
         const notes: HTMLElement[] = [h('p', { class: 'success' }, doneText)];
         if (res.downscaledPages.length) {
-          notes.push(h('p', { class: 'warning' }, `Страницы ${formatPageRange(res.downscaledPages)} уменьшены до ${res.minEffectiveDpi} DPI — ограничение браузера на этом устройстве.`));
+          notes.push(h('p', { class: 'warning' }, m.downscaled(formatPageRange(res.downscaledPages), res.minEffectiveDpi)));
         }
         result.replaceChildren(...notes);
         announce(doneText);
       } catch (e) {
         if (scope.disposed) return;
         const aborted = (e as { name?: string } | null)?.name === 'AbortError';
-        const message = aborted ? 'Конвертация отменена' : e instanceof PageConvertError ? `${e.message}. Попробуйте меньшее разрешение или пропустите эту страницу.` : 'Не удалось сконвертировать файл.';
+        const message = aborted ? m.cancelled : e instanceof PageConvertError ? m.tryLower(e.message) : m.convertFailed;
         result.replaceChildren(h('p', { class: aborted ? 'muted' : 'alert', role: aborted ? 'status' : 'alert' }, message));
         announce(message);
       } finally {
@@ -490,14 +492,14 @@ export function mountPdfToJpg(el: HTMLElement, deps: ViewDeps = defaultDeps()): 
       cancelBtn.hidden = !busy;
       if (busy) {
         progress.value = 0;
-        progressText.textContent = 'Подготовка…';
+        progressText.textContent = m.preparing;
       }
       refresh({ keepDpi: true });
     }
 
     rangeInput.value = formatPageRange([...selected]);
     refresh();
-    announce(`Файл открыт: ${total} ${pagesWord(total)}`);
+    announce(m.opened(m.pages(total)));
   };
 
   showEmpty();

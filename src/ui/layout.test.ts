@@ -17,9 +17,8 @@ describe('renderLayout', () => {
     const nav = root.querySelector('nav')!;
     const link = nav.querySelector('a')!;
     expect(link.getAttribute('href')).toBe('#/ready-one');
-    const soon = nav.querySelector('[aria-disabled="true"]')!;
-    expect(soon.textContent).toContain('Later');
-    expect(soon.textContent).toContain('скоро');
+    // Upcoming tools are on the home page only.
+    expect(nav.textContent).not.toContain('Later');
     expect(nav.querySelectorAll('a')).toHaveLength(1);
   });
 

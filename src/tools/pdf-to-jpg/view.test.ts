@@ -341,3 +341,50 @@ describe('converting', () => {
     expect($('.result').textContent).toMatch(/Страницы 2-3 уменьшены до 410 DPI/);
   });
 });
+
+describe('other languages', () => {
+  const CYRILLIC = /[Ѐ-ӿ]/;
+  /** Visible text and every attribute value. */
+  const allText = () => [el.textContent ?? '', ...[...el.querySelectorAll('*')].flatMap((n) => [...n.attributes].map((a) => a.value))].join('\n');
+
+  afterEach(async () => (await import('../../i18n')).setLocale('ru'));
+
+  it.each(['en', 'ro'] as const)('%s: no Russian left in any state of the tool', async (locale) => {
+    (await import('../../i18n')).setLocale(locale);
+    let passwordShown!: () => void;
+    const askedTwice = new Promise<void>((r) => (passwordShown = r));
+    const openPdf = vi.fn(async (_file: File, opts: OpenPdfOptions) => {
+      await opts.askPassword('need');
+      queueMicrotask(passwordShown);
+      await opts.askPassword('incorrect');
+      return fakePdf(MANY_FILES + 2, true);
+    });
+    const ctx = makeDeps({ openPdf: openPdf as unknown as ViewDeps['openPdf'], limits: canvasLimits('iPhone', 5) });
+    unmount = mountPdfToJpg(el, ctx.deps);
+    expect(CYRILLIC.test(allText())).toBe(false); // empty state
+
+    await pickFile();
+    expect(CYRILLIC.test(allText())).toBe(false); // password form
+    $<HTMLInputElement>('#pdf-password').value = 'x';
+    $<HTMLFormElement>('form').requestSubmit();
+    await askedTwice;
+    await flush();
+    expect(CYRILLIC.test(allText())).toBe(false); // wrong password
+    $<HTMLInputElement>('#pdf-password').value = 'y';
+    $<HTMLFormElement>('form').requestSubmit();
+    await flush();
+
+    type($<HTMLInputElement>('#dpi'), '600'); // downscale + memory warnings
+    expect($('.warnings').children.length).toBeGreaterThan(0);
+    expect(CYRILLIC.test(allText())).toBe(false); // ready
+
+    type($<HTMLInputElement>('#range'), '99'); // range error
+    expect(CYRILLIC.test(allText())).toBe(false);
+    type($<HTMLInputElement>('#range'), '');
+
+    button(locale === 'en' ? 'Convert and download ZIP' : 'Convertește și descarcă ZIP').click();
+    await flush();
+    expect($('.result').textContent).not.toBe('');
+    expect(CYRILLIC.test(allText())).toBe(false); // result
+  });
+});

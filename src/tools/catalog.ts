@@ -1,12 +1,31 @@
+import type { Tool } from '../core/tools';
 import { ToolRegistry } from '../core/tools';
+import { t, type Messages } from '../i18n';
 import { pdfToJpg } from './pdf-to-jpg';
 
-/** Every tool the portal knows about. Adding a converter = one line here. */
+type SoonId = Exclude<keyof Messages['tools'], 'pdf-to-jpg'>;
+
+/** A tool announced but not built yet; title and description follow the current language. */
+function soon(id: SoonId, accepts: string[]): Tool {
+  return {
+    id,
+    get title() {
+      return t().tools[id].title;
+    },
+    get description() {
+      return t().tools[id].description;
+    },
+    accepts,
+    status: 'soon',
+  };
+}
+
+/** Every tool the portal knows about. Adding a converter = one line here (+ its texts in src/i18n). */
 export function createCatalog(): ToolRegistry {
   const registry = new ToolRegistry();
   registry.register(pdfToJpg);
-  registry.register({ id: 'jpg-to-pdf', title: 'JPG → PDF', description: 'Собрать картинки в один PDF.', accepts: ['image/jpeg', 'image/png'], status: 'soon' });
-  registry.register({ id: 'compress-pdf', title: 'Сжать PDF', description: 'Уменьшить размер PDF для почты.', accepts: ['application/pdf'], status: 'soon' });
-  registry.register({ id: 'merge-pdf', title: 'Объединить PDF', description: 'Склеить несколько PDF в один.', accepts: ['application/pdf'], status: 'soon' });
+  registry.register(soon('jpg-to-pdf', ['image/jpeg', 'image/png']));
+  registry.register(soon('compress-pdf', ['application/pdf']));
+  registry.register(soon('merge-pdf', ['application/pdf']));
   return registry;
 }

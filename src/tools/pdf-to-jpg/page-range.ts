@@ -1,3 +1,5 @@
+import { t } from '../../i18n';
+
 export class PageRangeError extends Error {
   /** 1-based character position of the offending part, for the UI. */
   readonly position: number;
@@ -10,8 +12,6 @@ export class PageRangeError extends Error {
 
 export type Result<T, E> = { ok: true; value: T } | { ok: false; error: E };
 
-const EXAMPLE = 'Пример: 1-3, 5, 8-12';
-
 /**
  * Parse "1-3, 5, 8-12" into sorted unique page numbers.
  * An empty (or blank) input means every page.
@@ -22,7 +22,7 @@ export function parsePageRange(input: string, pageCount: number): Result<number[
 
   const pages = new Set<number>();
   const fail = (message: string, position: number): Result<number[], PageRangeError> => ({ ok: false, error: new PageRangeError(message, position) });
-  const outOfRange = `Номер страницы должен быть от 1 до ${pageCount}`;
+  const msg = t().pdf.range;
 
   let offset = 0;
   for (const raw of input.split(/[,;]/)) {
@@ -32,16 +32,16 @@ export function parsePageRange(input: string, pageCount: number): Result<number[
     if (part === '') continue;
 
     const m = /^(\d+)\s*(?:[-–—]\s*(\d+))?$/.exec(part);
-    if (!m) return fail(`Не понимаю «${part}». ${EXAMPLE}`, position);
+    if (!m) return fail(`${msg.notUnderstood(part)}. ${msg.example}`, position);
 
     const from = Number(m[1]);
     const to = m[2] === undefined ? from : Number(m[2]);
-    if (from < 1 || from > pageCount || to < 1 || to > pageCount) return fail(`${outOfRange}: «${part}»`, position);
-    if (from > to) return fail(`Начало диапазона больше конца: «${part}»`, position);
+    if (from < 1 || from > pageCount || to < 1 || to > pageCount) return fail(`${msg.outOfRange(pageCount)}: ${msg.quote(part)}`, position);
+    if (from > to) return fail(msg.reversed(part), position);
     for (let p = from; p <= to; p++) pages.add(p);
   }
 
-  if (pages.size === 0) return fail(`Не указано ни одной страницы. ${EXAMPLE}`, 1);
+  if (pages.size === 0) return fail(`${msg.empty}. ${msg.example}`, 1);
   return { ok: true, value: [...pages].sort((a, b) => a - b) };
 }
 

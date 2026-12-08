@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Router } from './core/router';
-import { mountApp } from './main';
+import { setLocale } from './i18n';
+import { applyLocale, mountApp } from './main';
 
 let router: Router | undefined;
 afterEach(() => {
@@ -63,5 +64,38 @@ describe('trust panel slot', () => {
     trust.className = 'trust';
     router = mountApp(root, undefined, { trust });
     expect(root.querySelector('footer .trust')).toBe(trust);
+  });
+});
+
+describe('languages', () => {
+  const CYRILLIC = /[\u0400-\u04FF]/;
+  afterEach(() => setLocale('ru'));
+
+  it.each(['en', 'ro'] as const)('%s: the shell, home and security pages have no Russian left', async (locale) => {
+    applyLocale(locale);
+    expect(document.documentElement.lang).toBe(locale);
+    expect(CYRILLIC.test(document.title)).toBe(false);
+    const root = document.createElement('div');
+    for (const route of ['', 'security']) {
+      history.replaceState(null, '', `#/${route}`);
+      router?.stop();
+      router = mountApp(root);
+      const attrs = [...root.querySelectorAll('*')].flatMap((n) => [...n.attributes].map((a) => a.value));
+      // The language switcher names Русский in its own language, on purpose.
+      const text = [root.textContent, ...attrs].join('\n').replace('Русский', '');
+      expect(CYRILLIC.test(text), `#/${route}`).toBe(false);
+    }
+  });
+
+  it('the switcher marks the current language and keeps the route in its links', () => {
+    applyLocale('ro');
+    history.replaceState(null, '', '#/pdf-to-jpg');
+    const root = document.createElement('div');
+    router = mountApp(root);
+    const links = [...root.querySelectorAll<HTMLAnchorElement>('.lang-link')];
+    expect(links.map((a) => a.textContent)).toEqual(['RU', 'RO', 'EN']);
+    expect(links.map((a) => a.getAttribute('aria-current'))).toEqual([null, 'true', null]);
+    expect(links[2]!.getAttribute('href')).toBe('?lang=en#/pdf-to-jpg');
+    expect(links[0]!.getAttribute('lang')).toBe('ru');
   });
 });

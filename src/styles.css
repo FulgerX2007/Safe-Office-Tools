@@ -142,10 +142,6 @@ a.nav-link:hover {
   color: var(--accent);
   font-weight: 600;
 }
-.nav-link--soon {
-  color: var(--muted);
-  font-weight: 400;
-}
 .nav-link {
   white-space: nowrap;
 }
@@ -155,6 +151,34 @@ a.nav-link:hover {
   min-height: 44px;
   font-size: 14px;
   font-weight: 500;
+}
+
+/* Language switcher */
+.lang {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+.lang-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 36px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  text-decoration: none;
+}
+.lang-link:hover {
+  color: var(--ink);
+}
+.lang-link[aria-current='true'] {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
 }
 
 /* Guarantees strip */
@@ -307,10 +331,6 @@ a.card:hover {
 @media (max-width: 600px) {
   .container {
     padding-inline: 16px;
-  }
-  /* Upcoming tools are listed on the home page; keep the phone header short. */
-  .nav-link--soon {
-    display: none;
   }
   .main {
     padding-block: 24px 32px;

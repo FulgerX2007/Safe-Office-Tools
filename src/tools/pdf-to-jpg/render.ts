@@ -23,7 +23,7 @@ export interface RenderedPage {
 const WHITE = '#ffffff';
 
 function abortError(): DOMException {
-  return new DOMException('Конвертация отменена', 'AbortError');
+  return new DOMException('Conversion cancelled', 'AbortError');
 }
 
 async function draw(page: PDFPageProxy, canvas: HTMLCanvasElement, scale: number, width: number, height: number, signal?: AbortSignal): Promise<void> {
@@ -59,7 +59,7 @@ function toBlob(canvas: HTMLCanvasElement, quality: number, signal?: AbortSignal
       (blob) => {
         signal?.removeEventListener('abort', onAbort);
         if (blob) resolve(blob);
-        else reject(new Error('Браузер не смог создать JPEG (возможно, не хватило памяти)'));
+        else reject(new Error('The browser could not encode the JPEG (out of memory?)'));
       },
       'image/jpeg',
       quality,

@@ -2,15 +2,14 @@ export type PresetId = 'screen' | 'print' | 'max';
 
 export interface Preset {
   readonly id: PresetId;
-  readonly title: string;
   readonly dpi: number;
   readonly quality: number;
 }
 
 export const PRESETS: readonly Preset[] = [
-  { id: 'screen', title: 'Для экрана и почты', dpi: 72, quality: 0.8 },
-  { id: 'print', title: 'Для печати', dpi: 150, quality: 0.85 },
-  { id: 'max', title: 'Максимум', dpi: 300, quality: 0.95 },
+  { id: 'screen', dpi: 72, quality: 0.8 },
+  { id: 'print', dpi: 150, quality: 0.85 },
+  { id: 'max', dpi: 300, quality: 0.95 },
 ];
 
 export const DEFAULT_PRESET: PresetId = 'print';

@@ -1,4 +1,5 @@
 import type { PDFDocumentProxy } from 'pdfjs-dist';
+import { t } from '../../i18n';
 import type { NamedBlob } from '../../core/download';
 import { pageFileName, zipFileName } from './filenames';
 import type { CanvasLimits } from './presets';
@@ -38,14 +39,14 @@ export type ConvertResult =
 export class PageConvertError extends Error {
   readonly page: number;
   constructor(page: number, cause: unknown) {
-    super(`Не удалось обработать страницу ${page}`, { cause });
+    super(t().pdf.pageFailed(page), { cause });
     this.name = 'PageConvertError';
     this.page = page;
   }
 }
 
 const isAbort = (e: unknown) => (e as { name?: string } | null)?.name === 'AbortError';
-const abortError = () => new DOMException('Конвертация отменена', 'AbortError');
+const abortError = () => new DOMException('Conversion cancelled', 'AbortError');
 
 /** Renders the pages one after another (one canvas, one page in memory at a time). */
 export async function convert(opts: ConvertOptions): Promise<ConvertResult> {
