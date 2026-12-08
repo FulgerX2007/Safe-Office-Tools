@@ -326,12 +326,14 @@
 **Files:**
 - Create: `src/tools/pdf-to-jpg/zip.ts`, `zip.test.ts`
 
-- [ ] `createZipBuilder()`: `fflate.Zip` + `ZipPassThrough`, `add(name, blob)` (через `arrayBuffer()`), `finish(): Promise<Blob>`; при отмене билдер просто выбрасывается
-- [ ] Blob страницы отпускается после добавления
-- [ ] тесты:
+- [x] `createZipBuilder()`: `fflate.Zip` + `ZipPassThrough`, `add(name, blob)` (через `arrayBuffer()`), `finish(): Promise<Blob>`; при отмене билдер просто выбрасывается
+- [x] Blob страницы отпускается после добавления
+- [x] тесты:
   - `unzipSync` → имена, содержимое и порядок совпадают;
   - кириллическое имя записано в UTF-8 (установлен бит 11 флагов)
-- [ ] run tests — must pass before task 9
+- [x] run tests — must pass before task 9
+
+- ➕ Дополнительные тесты: порядок сохраняется и без `await` у `add()`; метод сжатия 0 (store); `add()` после `finish()` → ошибка.
 
 ### Task 9: Оркестратор конвертации
 
