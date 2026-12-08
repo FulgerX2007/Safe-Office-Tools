@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Full history and tags: the build stamps `git describe` into the app.
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run coverage
+      # Production build + dist/SHA256SUMS.
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+
+      - name: Reproducible build (second clean build in another directory)
+        run: |
+          repro="$RUNNER_TEMP/repro"
+          git worktree add --detach "$repro" HEAD
+          (cd "$repro" && npm ci && npm run build)
+          diff -u dist/SHA256SUMS "$repro/dist/SHA256SUMS"
+          echo "Both builds are identical: $(wc -l < dist/SHA256SUMS) files"
+
+      - name: Dependency audit (report only)
+        continue-on-error: true
+        run: npm audit --omit=dev
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+          if-no-files-found: error
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci && npm run build
+      - run: docker build -t safe-office-tools:ci .
+      - name: Image serves the same bytes as a host build
+        run: docker run --rm --entrypoint cat safe-office-tools:ci /usr/share/nginx/html/SHA256SUMS | diff -u dist/SHA256SUMS -
+      - name: Image sends the security headers
+        run: |
+          docker run -d --name web -p 8080:8080 safe-office-tools:ci
+          for i in $(seq 1 20); do curl -fsS -o /dev/null http://localhost:8080/ && break; sleep 1; done
+          curl -fsS -D - -o /dev/null http://localhost:8080/ | tee headers.txt
+          grep -qi "^content-security-policy: .*connect-src 'self'" headers.txt
+          curl -fsS -D - -o /dev/null http://localhost:8080/sw.js | grep -qi '^cache-control: no-cache'
+          worker=$(cd dist/assets && ls pdf.worker*.mjs)
+          curl -fsS -D - -o /dev/null "http://localhost:8080/assets/$worker" | grep -qi '^content-type: text/javascript'

@@ -1,0 +1,111 @@
+// Test-only entry. Built only with `vite build --mode e2e`; never in production.
+import { readJfifDensity } from '../../src/tools/pdf-to-jpg/jfif';
+import { openPdf } from '../../src/tools/pdf-to-jpg/pdf-loader';
+import { canvasLimits } from '../../src/tools/pdf-to-jpg/presets';
+import { renderPageToJpeg } from '../../src/tools/pdf-to-jpg/render';
+
+interface ProbeResult {
+  rejected: boolean;
+  violatedDirective: string | null;
+}
+
+function probeWorkerFetch(url: string): Promise<ProbeResult> {
+  const worker = new Worker(new URL('./probe-worker.ts', import.meta.url), { type: 'module' });
+  return new Promise((resolve, reject) => {
+    worker.onmessage = (e: MessageEvent<ProbeResult>) => {
+      worker.terminate();
+      resolve(e.data);
+    };
+    worker.onerror = (e) => {
+      worker.terminate();
+      reject(new Error(e.message));
+    };
+    worker.postMessage(url);
+  });
+}
+
+interface OpenResult {
+  pageCount?: number;
+  encrypted?: boolean;
+  error?: string;
+  message?: string;
+  asked: string[];
+}
+
+/** Open a PDF and parse every page (fonts, cMaps, images) without drawing. */
+async function open(bytes: number[], passwords: string[] = []): Promise<OpenResult> {
+  const queue = [...passwords];
+  const asked: string[] = [];
+  try {
+    const pdf = await openPdf(new Blob([new Uint8Array(bytes)]), {
+      askPassword: async (reason) => {
+        asked.push(reason);
+        return queue.shift() ?? null;
+      },
+    });
+    for (let n = 1; n <= pdf.pageCount; n++) {
+      const page = await pdf.doc.getPage(n);
+      await page.getOperatorList();
+      page.cleanup();
+    }
+    const result = { pageCount: pdf.pageCount, encrypted: pdf.encrypted, asked };
+    await pdf.destroy();
+    return result;
+  } catch (e) {
+    const err = e as Error;
+    return { error: err.name, message: err.message, asked };
+  }
+}
+
+interface RenderResult {
+  width: number;
+  height: number;
+  effectiveDpi: number;
+  downscaled: boolean;
+  bytes: number;
+  head: number[];
+  density: ReturnType<typeof readJfifDensity>;
+  decoded: { width: number; height: number };
+  /** Mean brightness of the top-left corner (white background → ~255). */
+  cornerBrightness: number;
+}
+
+async function render(bytes: number[], pageNumber: number, dpi: number, quality: number): Promise<RenderResult> {
+  const pdf = await openPdf(new Blob([new Uint8Array(bytes)]), { askPassword: async () => null });
+  try {
+    const page = await pdf.doc.getPage(pageNumber);
+    const canvas = document.createElement('canvas');
+    const r = await renderPageToJpeg(page, { dpi, quality, canvas, limits: canvasLimits(navigator.userAgent, navigator.maxTouchPoints) });
+    const jpeg = new Uint8Array(await r.blob.arrayBuffer());
+    const bitmap = await createImageBitmap(r.blob);
+    const probe = new OffscreenCanvas(8, 8).getContext('2d')!;
+    probe.drawImage(bitmap, 0, 0, 8, 8, 0, 0, 8, 8);
+    const px = probe.getImageData(0, 0, 8, 8).data;
+    let sum = 0;
+    for (let i = 0; i < px.length; i += 4) sum += (px[i]! + px[i + 1]! + px[i + 2]!) / 3;
+    const result = {
+      width: r.width,
+      height: r.height,
+      effectiveDpi: r.effectiveDpi,
+      downscaled: r.downscaled,
+      bytes: jpeg.length,
+      head: [...jpeg.subarray(0, 4)],
+      density: readJfifDensity(jpeg),
+      decoded: { width: bitmap.width, height: bitmap.height },
+      cornerBrightness: Math.round(sum / 64),
+    };
+    bitmap.close();
+    return result;
+  } finally {
+    await pdf.destroy();
+  }
+}
+
+const harness = { probeWorkerFetch, open, render };
+declare global {
+  interface Window {
+    harness: typeof harness;
+  }
+}
+window.harness = harness;
+document.getElementById('status')!.textContent = 'ready';
