@@ -20,7 +20,7 @@
 ## Context (from discovery)
 - Репозиторий `Safe-Office-Tools` — greenfield (только этот план), ветка `ccr-5ed30cae-gvh08t`.
 - Своих правил планирования нет.
-- Стек: **TypeScript + Vite + pdf.js (`pdfjs-dist`, версия 5.x закрепляется точно в задаче 6) + `fflate`**, без UI-фреймворка (vanilla TS: меньше зависимостей, проще аудит).
+- Стек: **TypeScript + Vite + pdf.js (`pdfjs-dist` 6.5.438, закреплена точно) + `fflate`**, без UI-фреймворка (vanilla TS: меньше зависимостей, проще аудит).
 - Отвергнуты: Go→WASM (+2–3 МБ, копирование пикселей между JS и Go, отрисовка всё равно через pdf.js) и PDFium-WASM (тяжело, сложнее воспроизводимая сборка).
 - Макеты UI: https://claude.ai/artifact/3dJ7sdeiYsAS5bVcxfNgjQ. Выбран вариант **A «Простой мастер»** плюс элементы из **C**:
   - блок «доказательств»: запросы на чужие хосты, офлайн-статус, версия и коммит;
@@ -28,6 +28,7 @@
   - «Стереть сейчас».
 - **Требование к хостингу**: CSP задаётся заголовками, поэтому нужен хостинг с собственными заголовками (Cloudflare Pages / Netlify `_headers` или свой сервер). GitHub Pages не подходит.
 - Ревью плана (plan-review agent) учтено полностью, все 24 замечания.
+- ➕ Версии инструментов: TypeScript 6.0.3 (typescript-eslint пока не поддерживает 7.x), `@playwright/test` 1.63.0 (совпадает с предустановленным Chromium), Vite 8, Vitest 5.
 
 ## Development Approach
 - **testing approach**: Regular (сначала код, затем тесты в той же задаче)
@@ -106,7 +107,7 @@
     `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; img-src 'self' blob: data:; style-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`.
   - Отдаётся **заголовком** на все ответы: `public/_headers` для хостинга + `preview.headers` в Vite для e2e. Дублируется `<meta>` в собранном `index.html` (без `frame-ancestors`, который мета не поддерживает) — плагин с `apply: 'build'`, поэтому dev-сервер с HMR и инлайн-стилями работает.
   - `connect-src 'self'` нужен pdf.js для cMaps/шрифтов/WASM с того же origin. Приёмника на статическом хостинге нет.
-  - `'wasm-unsafe-eval'` нужен для WASM-декодеров pdf.js v5 (JPX/ICC/JBIG2) и подтверждается фикстурой `jpx.pdf`.
+  - `'wasm-unsafe-eval'` нужен для WASM-декодеров pdf.js v5+ (JPX/ICC/JBIG2) и подтверждается фикстурой `jpx.pdf`.
   - `font-src` расширяется (например, до `data:`) только если страж поймает нарушение на реальных фикстурах.
   - `isEvalSupported: false` — без `unsafe-eval`.
   - Дополнительные заголовки: `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Cross-Origin-Opener-Policy: same-origin`, `Permissions-Policy` (камера/микрофон/геолокация выключены).
@@ -177,13 +178,13 @@
 **Files:**
 - Create: `package.json`, `package-lock.json`, `.nvmrc`, `tsconfig.json`, `vite.config.ts`, `vitest.config.ts`, `playwright.config.ts`, `eslint.config.js`, `.gitignore`, `index.html`, `src/main.ts`, `src/main.test.ts`, `e2e/smoke.spec.ts`, `.github/workflows/ci.yml`, `LICENSE`, `README.md`
 
-- [ ] Vite + TypeScript (strict, `noUncheckedIndexedAccess`), Node закреплён в `.nvmrc`, точные версии зависимостей
-- [ ] Vitest (happy-dom), Playwright (`webServer` = `vite build --mode e2e && vite preview`, `--trace off`), ESLint
-- [ ] скрипты: `dev`, `build`, `preview`, `test`, `e2e`, `check`
-- [ ] минимальный `index.html` + `src/main.ts`
-- [ ] `ci.yml`: `npm ci` → `check` → `e2e` (Chromium)
-- [ ] unit: `main` монтирует приложение в `#app`; e2e smoke: страница открывается
-- [ ] run tests — must pass before task 2
+- [x] Vite + TypeScript (strict, `noUncheckedIndexedAccess`), Node закреплён в `.nvmrc`, точные версии зависимостей
+- [x] Vitest (happy-dom), Playwright (`webServer` = `vite build --mode e2e && vite preview`, `--trace off`), ESLint
+- [x] скрипты: `dev`, `build`, `preview`, `test`, `e2e`, `check`
+- [x] минимальный `index.html` + `src/main.ts`
+- [x] `ci.yml`: `npm ci` → `check` → `e2e` (Chromium)
+- [x] unit: `main` монтирует приложение в `#app`; e2e smoke: страница открывается
+- [x] run tests — must pass before task 2
 
 ### Task 2: CSP-заголовки, сетевой страж, тестовый стенд
 
@@ -270,7 +271,7 @@
 - Create: `src/tools/pdf-to-jpg/pdf-loader.ts`, `pdf-loader.test.ts`, `vite-plugins/pdfjs-assets.ts`, `scripts/make-fixtures.mjs`, `e2e/fixtures/*.pdf`, `e2e/fixtures/README.md`, `e2e/pdf-loader.spec.ts`
 - Modify: `e2e/harness/harness.ts`, `package.json`
 
-- [ ] закрепить точную версию `pdfjs-dist` 5.x
+- [ ] закрепить точную версию `pdfjs-dist` (6.5.438)
 - [ ] `pdfjs-assets.ts` копирует **все** каталоги ресурсов, которые принимает `getDocument` этой версии (`cmaps/`, `standard_fonts/`, `wasm/`, `iccs/` при наличии), в `dist/pdfjs/`; воркер — через `?url`
 - [ ] `openPdf(file, { askPassword, signal })`:
   - абсолютные URL ресурсов, `isEvalSupported: false`;
