@@ -306,18 +306,20 @@
 - Create: `src/tools/pdf-to-jpg/render.ts`, `render.test.ts`, `jfif.ts`, `jfif.test.ts`, `e2e/render.spec.ts`
 - Modify: `e2e/harness/harness.ts`
 
-- [ ] `renderPageToJpeg(page, { dpi, quality, canvas, signal })`:
+- [x] `renderPageToJpeg(page, { dpi, quality, canvas, signal })`:
   - `getViewport` + `clampScale`, белый фон, `page.render` по сигнатуре v5;
   - `toBlob`, затем `setJfifDensity`;
   - результат `{ blob, width, height, effectiveDpi }`
-- [ ] `renderThumbnail(page, canvas)` (~0.25); один переиспользуемый canvas; `page.cleanup()`
-- [ ] `jfif.ts`: `setJfifDensity(bytes, dpi)`
-- [ ] unit (моки): масштаб для 72/150/300, `effectiveDpi` при уменьшении, отмена через `signal`, `toBlob → null` → ошибка
-- [ ] unit `jfif`: патчит APP0, без APP0 возвращает вход без изменений, не-JPEG → ошибка
-- [ ] e2e через стенд:
-  - стр. 1 `sample-3p.pdf` @150 → `FFD8`, 1240×1753, плотность 150 в JFIF;
+- [x] `renderThumbnail(page, canvas)` (~0.25); один переиспользуемый canvas; `page.cleanup()`
+- [x] `jfif.ts`: `setJfifDensity(bytes, dpi)`
+- [x] unit (моки): масштаб для 72/150/300, `effectiveDpi` при уменьшении, отмена через `signal`, `toBlob → null` → ошибка
+- [x] unit `jfif`: патчит APP0; ➕ без APP0 **вставляет** его (полезнее, чем оставлять без DPI); не-JPEG → ошибка
+- [x] e2e через стенд:
+  - стр. 1 `sample-3p.pdf` @150 → `FFD8`, 1240×1753, плотность 150, белый фон в JFIF;
   - альбомная и повёрнутая страницы: ширина больше высоты
-- [ ] run tests — must pass before task 8
+- [x] run tests — must pass before task 8
+
+- ➕ `releaseCanvas()` (canvas → 0×0) добавлен здесь, используется в задаче 10.
 
 ### Task 8: Сборка ZIP
 

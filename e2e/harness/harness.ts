@@ -1,5 +1,8 @@
 // Test-only entry. Built only with `vite build --mode e2e`; never in production.
+import { readJfifDensity } from '../../src/tools/pdf-to-jpg/jfif';
 import { openPdf } from '../../src/tools/pdf-to-jpg/pdf-loader';
+import { canvasLimits } from '../../src/tools/pdf-to-jpg/presets';
+import { renderPageToJpeg } from '../../src/tools/pdf-to-jpg/render';
 
 interface ProbeResult {
   rejected: boolean;
@@ -54,7 +57,51 @@ async function open(bytes: number[], passwords: string[] = []): Promise<OpenResu
   }
 }
 
-const harness = { probeWorkerFetch, open };
+interface RenderResult {
+  width: number;
+  height: number;
+  effectiveDpi: number;
+  downscaled: boolean;
+  bytes: number;
+  head: number[];
+  density: ReturnType<typeof readJfifDensity>;
+  decoded: { width: number; height: number };
+  /** Mean brightness of the top-left corner (white background → ~255). */
+  cornerBrightness: number;
+}
+
+async function render(bytes: number[], pageNumber: number, dpi: number, quality: number): Promise<RenderResult> {
+  const pdf = await openPdf(new Blob([new Uint8Array(bytes)]), { askPassword: async () => null });
+  try {
+    const page = await pdf.doc.getPage(pageNumber);
+    const canvas = document.createElement('canvas');
+    const r = await renderPageToJpeg(page, { dpi, quality, canvas, limits: canvasLimits(navigator.userAgent, navigator.maxTouchPoints) });
+    const jpeg = new Uint8Array(await r.blob.arrayBuffer());
+    const bitmap = await createImageBitmap(r.blob);
+    const probe = new OffscreenCanvas(8, 8).getContext('2d')!;
+    probe.drawImage(bitmap, 0, 0, 8, 8, 0, 0, 8, 8);
+    const px = probe.getImageData(0, 0, 8, 8).data;
+    let sum = 0;
+    for (let i = 0; i < px.length; i += 4) sum += (px[i]! + px[i + 1]! + px[i + 2]!) / 3;
+    const result = {
+      width: r.width,
+      height: r.height,
+      effectiveDpi: r.effectiveDpi,
+      downscaled: r.downscaled,
+      bytes: jpeg.length,
+      head: [...jpeg.subarray(0, 4)],
+      density: readJfifDensity(jpeg),
+      decoded: { width: bitmap.width, height: bitmap.height },
+      cornerBrightness: Math.round(sum / 64),
+    };
+    bitmap.close();
+    return result;
+  } finally {
+    await pdf.destroy();
+  }
+}
+
+const harness = { probeWorkerFetch, open, render };
 declare global {
   interface Window {
     harness: typeof harness;
