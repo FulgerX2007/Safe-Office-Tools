@@ -411,6 +411,28 @@ a.card:hover {
   font-size: 15px;
 }
 
+/* Update banner (service worker found a new version) */
+.update-banner {
+  position: fixed;
+  inset-inline: 16px;
+  bottom: 16px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 440px;
+  margin-inline: auto;
+  padding: 8px 8px 8px 16px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 8px 24px rgb(17 24 39 / 0.12);
+  font-size: 14px;
+}
+.update-banner span {
+  flex: 1;
+}
+
 /* ---------- PDF → JPG ---------- */
 .tool {
   display: flex;

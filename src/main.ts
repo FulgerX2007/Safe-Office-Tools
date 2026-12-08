@@ -1,6 +1,7 @@
 import './styles.css';
 import { wipeAll } from './core/resources';
 import { createRouter, type Router } from './core/router';
+import { startServiceWorker } from './core/sw-register';
 import type { ToolRegistry } from './core/tools';
 import { createCatalog } from './tools/catalog';
 import { homePage } from './ui/home';
@@ -26,4 +27,7 @@ export function mountApp(root: HTMLElement, registry: ToolRegistry = createCatal
 }
 
 const root = document.getElementById('app');
-if (root) mountApp(root);
+if (root) {
+  mountApp(root);
+  startServiceWorker({ host: document.body });
+}

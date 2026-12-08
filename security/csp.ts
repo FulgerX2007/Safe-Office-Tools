@@ -54,5 +54,6 @@ export function securityHeaders(): Record<string, string> {
 /** `_headers` file for Cloudflare Pages / Netlify. */
 export function headersFile(): string {
   const lines = Object.entries(securityHeaders()).map(([k, v]) => `  ${k}: ${v}`);
-  return ['/*', ...lines, ''].join('\n');
+  // The service worker must be revalidated, or users stay on an old version.
+  return ['/*', ...lines, '', '/sw.js', '  Cache-Control: no-cache', ''].join('\n');
 }

@@ -395,20 +395,22 @@
 - Modify: `vite.config.ts`, `package.json`, `src/main.ts`
 - Create: `public/manifest.webmanifest`, `public/icons/*`, `src/core/sw-register.ts`, `src/core/sw-register.test.ts`, `e2e/offline.spec.ts`
 
-- [ ] `vite-plugin-pwa`:
+- [x] `vite-plugin-pwa`:
   - `generateSW`, `injectRegister: false`, `registerType: 'prompt'`;
   - явные `workbox.globPatterns` (`js,mjs,css,html,wasm,bcmap,pfb,ttf,icc,webmanifest,png,svg,woff2`), увеличенный `maximumFileSizeToCacheInBytes`;
   - без `runtimeCaching`
-- [ ] `_headers` отдаёт CSP и на `sw.js`
-- [ ] `sw-register.ts`:
+- [x] `_headers` отдаёт CSP и на `sw.js`
+- [x] `sw-register.ts`:
   - регистрация через `virtual:pwa-register`;
   - уведомление «Доступна новая версия — обновить»;
   - статус `offlineReady` для блока доверия
-- [ ] unit (мок `virtual:pwa-register`): без поддержки SW не падает; `onNeedRefresh` показывает уведомление; `onOfflineReady` выставляет статус
-- [ ] e2e (только Chromium):
+- [x] unit (мок `virtual:pwa-register`): без поддержки SW не падает; `onNeedRefresh` показывает уведомление; `onOfflineReady` выставляет статус
+- [x] e2e (только Chromium):
   - precache содержит воркер pdf.js, хотя бы один `.bcmap` и `.wasm` (`caches` + `match`);
   - `setOffline(true)` → перезагрузка → конвертация `sample-3p.pdf` работает
-- [ ] run tests — must pass before task 12
+- [x] run tests — must pass before task 12
+
+➕ Сделано сверх плана: `_headers` дополнительно отдаёт `Cache-Control: no-cache` для `/sw.js` (иначе пользователи застревают на старой версии); иконки отрисованы из `public/icons/icon.svg` через Chromium; манифест лежит в `public/`, плагину передан `manifest: false`. Precache: 198 файлов, ~4.5 МБ. Проверено, что офлайн-e2e падает, если снять регистрацию воркера.
 
 ### Task 12: Блок доверия и страница «Как это проверить»
 

@@ -31,9 +31,12 @@ describe('csp', () => {
 
   it('_headers file applies every header to all paths', () => {
     const file = headersFile();
-    const lines = file.trim().split('\n');
+    const [all, sw] = file.trim().split('\n\n');
+    const lines = all!.split('\n');
     expect(lines[0]).toBe('/*');
     expect(lines).toHaveLength(1 + Object.keys(securityHeaders()).length);
+    // `/*` also covers sw.js; it additionally must not be cached.
+    expect(sw).toBe('/sw.js\n  Cache-Control: no-cache');
     expect(file).toContain(`  Content-Security-Policy: ${cspHeader()}`);
   });
 });

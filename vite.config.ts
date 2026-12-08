@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
+import { VitePWA } from 'vite-plugin-pwa';
 import { securityHeaders } from './security/csp.ts';
 import { cspPlugin } from './vite-plugins/csp.ts';
 import { buildInputs } from './vite-plugins/inputs.ts';
@@ -9,7 +10,27 @@ const root = fileURLToPath(new URL('.', import.meta.url));
 
 export default defineConfig(({ mode }) => ({
   base: './',
-  plugins: [cspPlugin(), pdfjsAssetsPlugin()],
+  plugins: [
+    cspPlugin(),
+    pdfjsAssetsPlugin(),
+    VitePWA({
+      strategies: 'generateSW',
+      registerType: 'prompt',
+      // Registered from src/core/sw-register.ts (no inline script: CSP).
+      injectRegister: false,
+      // The manifest lives in public/ and is linked from index.html.
+      manifest: false,
+      workbox: {
+        // Precache everything the app needs offline, pdf.js resources included.
+        globPatterns: ['**/*.{js,mjs,css,html,wasm,bcmap,pfb,ttf,icc,webmanifest,png,svg,woff2}'],
+        // pdf.js worker and WASM decoders are larger than the 2 MiB default.
+        maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
+        cleanupOutdatedCaches: true,
+        navigateFallback: 'index.html',
+        // No runtimeCaching: the worker never sees anything but our own assets.
+      },
+    }),
+  ],
   build: {
     target: 'es2022',
     sourcemap: false,
