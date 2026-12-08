@@ -12,11 +12,34 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Full history and tags: the build stamps `git describe` into the app.
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
       - run: npm run check
+      # Production build + dist/SHA256SUMS.
+      - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e
+
+      - name: Reproducible build (second clean build in another directory)
+        run: |
+          repro="$RUNNER_TEMP/repro"
+          git worktree add --detach "$repro" HEAD
+          (cd "$repro" && npm ci && npm run build)
+          diff -u dist/SHA256SUMS "$repro/dist/SHA256SUMS"
+          echo "Both builds are identical: $(wc -l < dist/SHA256SUMS) files"
+
+      - name: Dependency audit (report only)
+        continue-on-error: true
+        run: npm audit --omit=dev
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+          if-no-files-found: error

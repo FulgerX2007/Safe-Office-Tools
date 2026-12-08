@@ -14,6 +14,25 @@ test.describe('security baseline', () => {
     expect(js.headers()['content-security-policy']).toContain("connect-src 'self'");
   });
 
+  test('every script and stylesheet carries a matching SRI hash', async ({ page, request }) => {
+    await page.goto('./');
+    const tags = await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLScriptElement | HTMLLinkElement>('script[src], link[rel="stylesheet"], link[rel="modulepreload"]')].map((el) => ({
+        url: el instanceof HTMLScriptElement ? el.src : el.href,
+        integrity: el.integrity,
+      })),
+    );
+    expect(tags.length).toBeGreaterThanOrEqual(2);
+    for (const { url, integrity } of tags) {
+      const body = await (await request.get(url)).body();
+      const digest = await page.evaluate(async (bytes) => {
+        const hash = await crypto.subtle.digest('SHA-384', new Uint8Array(bytes));
+        return `sha384-${btoa(String.fromCharCode(...new Uint8Array(hash)))}`;
+      }, [...body]);
+      expect(integrity, url).toBe(digest);
+    }
+  });
+
   test('CSP meta is the first element of <head>', async ({ page }) => {
     await page.goto('./');
     const first = await page.evaluate(() => document.head.firstElementChild?.outerHTML ?? '');

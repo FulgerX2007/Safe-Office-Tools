@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { RegisterSWOptions } from 'vite-plugin-pwa/types';
+import type { RegisterOptions } from './pwa-register';
 import { startServiceWorker } from './sw-register';
 
 function fakeRegister() {
-  let options: RegisterSWOptions = {};
+  let options: RegisterOptions = {};
   const updateSW = vi.fn(() => Promise.resolve());
-  const register = vi.fn((o: RegisterSWOptions) => {
+  const register = vi.fn((o: RegisterOptions) => {
     options = o;
     return updateSW;
   });

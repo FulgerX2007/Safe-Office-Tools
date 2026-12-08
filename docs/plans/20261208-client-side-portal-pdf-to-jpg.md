@@ -443,23 +443,26 @@
 - Create: `vite-plugins/sri.ts`, `vite-plugins/sri.test.ts`, `scripts/checksums.mjs`
 - Modify: `vite.config.ts`, `package.json`, `.github/workflows/ci.yml`, `README.md`
 
-- [ ] `sri.ts`:
+- [x] `sri.ts`:
   - `transformIndexHtml` с `order: 'post'` читает финальный `ctx.bundle`;
   - `integrity="sha384-…"` на `<script>`, `<link rel=stylesheet>`, `<link rel=modulepreload>`;
   - без `crossorigin` (тот же origin);
   - код приложения без динамических `import()`
-- [ ] детерминизм:
+- [x] детерминизм:
   - `build.sourcemap: false`;
   - версия и коммит только из git, без `Date`;
   - `scripts/checksums.mjs` → `dist/SHA256SUMS`
-- [ ] CI:
+- [x] CI:
   - `npm ci` → `check` → `build` → `e2e`;
   - вторая чистая сборка в **другом каталоге** → сравнение `SHA256SUMS`;
   - артефакт `dist` + `SHA256SUMS`;
   - `npm audit --omit=dev` как отчёт, не блокирует
-- [ ] тесты `sri`: integrity совпадает с содержимым, modulepreload покрыт, внешние URL не трогаются, повторный прогон идемпотентен
-- [ ] локально: сборки в двух каталогах дают одинаковые хэши
-- [ ] run tests — must pass before task 14
+- [x] тесты `sri`: integrity совпадает с содержимым, modulepreload покрыт, внешние URL не трогаются, повторный прогон идемпотентен
+- [x] локально: сборки в двух каталогах дают одинаковые хэши
+- [x] run tests — must pass before task 14
+
+⚠️ `virtual:pwa-register` грузит `workbox-window` динамическим `import()` — отдельный чанк без SRI. Заменён на свой `src/core/pwa-register.ts` со статическим импортом (`workbox-window` перенесён в `dependencies`); в бандле остался один JS-чанк. Единственный оставшийся `import()` — запасной путь pdf.js (`_setupFakeWorkerGlobal`) к собственному воркеру; воркеры SRI не поддерживают, их покрывает `SHA256SUMS`.
+➕ SRI считает пути относительно самой HTML-страницы (нужно для `e2e/harness/index.html`); неизвестный локальный файл — ошибка сборки, а не тихий пропуск. e2e сверяет `integrity` с SHA-384 реально отданных байтов. Локально: две сборки в разных каталогах → `SHA256SUMS` идентичны (210 файлов), абсолютных путей в `dist` нет.
 
 ### Task 14: Verify acceptance criteria
 - [ ] требования из Overview реализованы: диапазон, пресеты/DPI/качество, ZIP/по одной, пароль, CSP заголовком (включая воркер), офлайн, SHA256SUMS/SRI, «Стереть сейчас»

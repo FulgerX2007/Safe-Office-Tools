@@ -7,6 +7,7 @@ import { buildDefines, buildInfo } from './vite-plugins/build-info.ts';
 import { cspPlugin } from './vite-plugins/csp.ts';
 import { buildInputs } from './vite-plugins/inputs.ts';
 import { pdfjsAssetsPlugin } from './vite-plugins/pdfjs-assets.ts';
+import { sriPlugin } from './vite-plugins/sri.ts';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 
@@ -17,6 +18,7 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     cspPlugin(),
     pdfjsAssetsPlugin(),
+    sriPlugin(),
     VitePWA({
       strategies: 'generateSW',
       registerType: 'prompt',

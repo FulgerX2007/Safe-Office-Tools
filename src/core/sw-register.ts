@@ -1,4 +1,4 @@
-import { registerSW as pwaRegisterSW, type RegisterSWOptions } from 'virtual:pwa-register';
+import { registerSW, type RegisterFn } from './pwa-register';
 import { h } from '../ui/dom';
 
 /**
@@ -7,8 +7,6 @@ import { h } from '../ui/dom';
  * network. It has no runtime caching: nothing the user opens ever goes through it.
  */
 export type OfflineStatus = 'unsupported' | 'pending' | 'ready';
-
-type RegisterFn = (options: RegisterSWOptions) => (reloadPage?: boolean) => Promise<void>;
 
 export interface ServiceWorkerOptions {
   /** Where the "new version" banner goes. */
@@ -25,8 +23,9 @@ export interface OfflineController {
 
 export function startServiceWorker({
   host,
-  register = pwaRegisterSW,
-  supported = typeof navigator !== 'undefined' && 'serviceWorker' in navigator,
+  register = registerSW,
+  // No sw.js in the dev server: only register in a production build.
+  supported = import.meta.env.PROD && typeof navigator !== 'undefined' && 'serviceWorker' in navigator,
 }: ServiceWorkerOptions): OfflineController {
   let status: OfflineStatus = supported ? 'pending' : 'unsupported';
   const listeners = new Set<(s: OfflineStatus) => void>();
