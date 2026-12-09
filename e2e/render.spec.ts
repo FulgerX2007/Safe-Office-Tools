@@ -34,6 +34,13 @@ test.describe('rendering pages to JPEG', () => {
     expect(high.bytes).toBeGreaterThan(low.bytes);
   });
 
+  test('JPEG images inside a PDF are drawn (not blank)', async ({ page }) => {
+    // Regression: WebKit's ImageDecoder gave pdf.js white pixels for every scan.
+    await openHarness(page);
+    const { rgb } = await page.evaluate((b) => window.harness.colors(b, 1, [[0.5, 0.5], [0.25, 0.25]]), fixture('photos.pdf'));
+    for (const px of rgb) expect(Math.min(...px), `${px}`).toBeLessThan(200);
+  });
+
   for (const name of ['jpx.pdf', 'cjk.pdf'] as const) {
     test(`renders ${name} without CSP violations`, async ({ page }) => {
       await openHarness(page);

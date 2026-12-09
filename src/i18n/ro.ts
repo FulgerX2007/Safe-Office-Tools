@@ -236,8 +236,8 @@ export const ro: Messages = {
     fileTitle: 'Ce se întâmplă cu fișierul',
     fileSteps: [
       'Alegeți un fișier. Browserul îl citește în memoria acestei file — nu este trimis pe server: pur și simplu nu există un server care să primească fișiere.',
-      'Paginile sunt desenate și comprimate în JPG direct în browser (cu biblioteca pdf.js).',
-      'Imaginile gata sunt salvate pe dispozitiv printr-o descărcare obișnuită.',
+      'Toată procesarea — desenarea paginilor, crearea, unirea și comprimarea PDF-urilor — are loc direct în browser (cu bibliotecile pdf.js și pdf-lib).',
+      'Rezultatul este salvat pe dispozitiv printr-o descărcare obișnuită.',
       'Parolele, fișierele și rezultatele nu sunt păstrate nicăieri. Butonul „Șterge acum” sau închiderea filei eliberează memoria.',
     ],
     cspTitle: 'Garanția principală — politica de securitate (CSP)',

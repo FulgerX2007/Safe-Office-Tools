@@ -47,7 +47,7 @@ export default defineConfig(({ mode }) => ({
   preview: {
     port: 4173,
     strictPort: true,
-    // Same headers as production hosting (`_headers`).
-    headers: securityHeaders(),
+    // Same headers as production hosting (`_headers`). E2E_NO_COOP: see playwright.config.ts.
+    headers: Object.fromEntries(Object.entries(securityHeaders()).filter(([name]) => !(process.env.E2E_NO_COOP === '1' && name === 'Cross-Origin-Opener-Policy'))),
   },
 }));

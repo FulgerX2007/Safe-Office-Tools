@@ -235,8 +235,8 @@ export const en: Messages = {
     fileTitle: 'What happens to your file',
     fileSteps: [
       'You choose a file. The browser reads it into this tab’s memory — it is not sent to a server: there is no server that accepts files.',
-      'Pages are drawn and compressed to JPG right in the browser (using the pdf.js library).',
-      'The images are saved to your device as a normal download.',
+      'All processing — drawing pages, building, merging and compressing PDFs — happens right in the browser (using the pdf.js and pdf-lib libraries).',
+      'The result is saved to your device as a normal download.',
       'Passwords, files and results are not stored anywhere. “Erase now” or closing the tab frees the memory.',
     ],
     cspTitle: 'The main guarantee — the security policy (CSP)',

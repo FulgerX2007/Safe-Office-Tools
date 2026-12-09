@@ -26,7 +26,8 @@ test('precache holds the pdf.js worker, cMaps and WASM', async ({ page }) => {
   expect(cached.some((u) => u.endsWith('/index.html'))).toBe(true);
 });
 
-test('converts a PDF with the network switched off', async ({ page, context }) => {
+test('converts a PDF with the network switched off', async ({ page, context, browserName }) => {
+  test.skip(browserName === 'webkit', "Playwright's WebKit intercepts navigations before the service worker under any network emulation; check offline mode in real Safari by hand");
   await context.setOffline(true);
   await page.reload();
   await page.goto('./#/pdf-to-jpg');
