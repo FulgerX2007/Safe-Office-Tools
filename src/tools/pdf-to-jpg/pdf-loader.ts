@@ -1,7 +1,7 @@
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import { hasPdfSignature } from '../../core/pdf-signature';
 import { t } from '../../i18n';
-import { pdfjs, resourceUrls } from './pdfjs';
+import { decoderOptions, pdfjs, resourceUrls } from './pdfjs';
 
 export class PdfInvalidError extends Error {
   constructor(message: string, options?: ErrorOptions) {
@@ -23,6 +23,8 @@ export interface OpenPdfOptions {
   /** Resolve with the password, or null to cancel. Called again after a wrong password. */
   askPassword: (reason: PasswordReason) => Promise<string | null>;
   signal?: AbortSignal;
+  /** Where `pdfjs/` (cMaps, fonts, WASM) lives; defaults to the page's base URL. */
+  resourceBase?: string;
 }
 
 export interface OpenedPdf {
@@ -45,7 +47,8 @@ export async function openPdf(file: Blob, opts: OpenPdfOptions): Promise<OpenedP
   // The buffer is transferred to the worker: it is used exactly once.
   const task = pdfjs.getDocument({
     data: bytes,
-    ...resourceUrls(),
+    ...resourceUrls(opts.resourceBase),
+    ...decoderOptions(),
     useSystemFonts: false,
     enableXfa: false,
     disableWorkerRendering: true,

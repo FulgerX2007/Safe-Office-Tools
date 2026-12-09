@@ -8,7 +8,7 @@ The product promise: **user files never leave the browser**. Every change must k
 ```bash
 npm run check      # tsc --noEmit + eslint + vitest (run before every commit)
 npm run coverage   # vitest with 80% thresholds for src/core + src/tools
-npm run e2e        # Playwright, Chromium, against `vite build --mode e2e` + `vite preview` (real headers)
+npm run e2e        # builds dist-e2e, then Playwright in Chromium, Firefox and WebKit against `vite preview` (real headers)
 npm run build      # dist/ + _headers + SHA256SUMS
 node scripts/make-fixtures.mjs   # regenerate e2e/fixtures/*.pdf (needs qpdf, python3 + Pillow)
 docker compose up -d --build     # self-hosted nginx on :8080, config generated from security/csp.ts
@@ -77,6 +77,7 @@ docker compose up -d --build     # self-hosted nginx on :8080, config generated 
 - pdf-lib's error classes do not survive transpilation, so `instanceof EncryptedPDFError` never matches. Load with `ignoreEncryption: true` and check `doc.isEncrypted` instead.
 - `doc.save()` regenerates form field appearances unless `updateFieldAppearances: false`: pass it whenever the input is a user's document.
 - pdf-lib stamps its own Producer on `create()`/`load()`/`save()`: always pass `updateMetadata: false` and set the metadata yourself. Never put user file names into PDF metadata.
+- pdf.js + WebKit: WebCodecs `ImageDecoder` gives blank JPEG images, so `decoderOptions()` (`pdf-to-jpg/pdfjs.ts`) turns it off on WebKit (Safari, every iOS browser). Keep it when upgrading pdf.js unless the "JPEG images inside a PDF are drawn" e2e passes in WebKit without it.
 - Pin exact dependency versions. `pdfjs-dist` upgrades need a full e2e run: resource paths and the wasm fallback behaviour change between majors.
 - UI text exists in three languages: Russian, Romanian and English. Never hard-code UI text.
   - Add every new text to `src/i18n/ru.ts` (the reference), `ro.ts` and `en.ts`, and read it with `t()`.
@@ -92,6 +93,8 @@ docker compose up -d --build     # self-hosted nginx on :8080, config generated 
 - Anything that needs a real canvas, pdf.js, CSP or a service worker goes into e2e.
   - Import `test` / `expect` from `e2e/fixtures/network-guard`, never from `@playwright/test`.
   - Use `networkGuard.expectViolation(regex)` only in tests that deliberately trigger a block.
+- e2e runs in three browsers. Firefox uses a second preview server without COOP (Playwright's Firefox misses load events under COOP); WebKit skips the offline specs (Playwright's network emulation pre-empts the service worker there). Check both by hand in real browsers.
+- The harness lives at `/e2e/harness/`: pass `resourceBase` (the app root) to `openPdf`, or pdf.js fetches `/e2e/harness/pdfjs/…` and gets index.html with status 200. Assert resource responses with `trackPdfjsResources`, not just requests.
 - Scope e2e text assertions to `.result`: messages are duplicated in an sr-only live region.
 - Unit tests run in Russian, the module default; switch with `setLocale()` and restore it in `afterEach`. e2e runs Chromium with `locale: 'ru-RU'`, and `e2e/i18n.spec.ts` covers the other languages.
 - `main.test.ts` and `view.test.ts` render every screen in `en`/`ro` and fail on any Cyrillic left in text or attributes. Extend them when adding a screen.

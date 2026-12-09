@@ -19,7 +19,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "check": "npm run typecheck && npm run lint && npm run test",
-    "e2e": "playwright test --trace off"
+    "e2e": "npm run build:e2e && playwright test --trace off"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

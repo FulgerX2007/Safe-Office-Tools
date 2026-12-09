@@ -1,13 +1,15 @@
 import { expect, test } from './fixtures/network-guard';
 
 test.describe('security baseline', () => {
-  test('index.html and scripts are served with the CSP header', async ({ page, request }) => {
+  test('index.html and scripts are served with the CSP header', async ({ page, request, browserName }) => {
     const res = await page.goto('./');
     const headers = res!.headers();
     expect(headers['content-security-policy']).toContain("connect-src 'self'");
     expect(headers['content-security-policy']).toContain("frame-ancestors 'none'");
     expect(headers['x-content-type-options']).toBe('nosniff');
     expect(headers['referrer-policy']).toBe('no-referrer');
+    // Firefox runs against a server without COOP (see playwright.config.ts).
+    if (browserName !== 'firefox') expect(headers['cross-origin-opener-policy']).toBe('same-origin');
 
     const scriptSrc = await page.locator('script[type="module"]').first().getAttribute('src');
     const js = await request.get(new URL(scriptSrc!, page.url()).href);
@@ -57,11 +59,19 @@ test.describe('security baseline', () => {
     expect(result).toEqual({ rejected: true, directive: 'connect-src' });
   });
 
-  test('a same-origin worker cannot POST to another host either', async ({ page, networkGuard }) => {
+  test('a same-origin worker cannot POST to another host either', async ({ page, context, networkGuard, browserName }) => {
     networkGuard.expectViolation(/example\.com|connect-src/);
+    // A request that got past the CSP would reach the network stack, and this route.
+    let reached = false;
+    await context.route('https://example.com/**', (route) => {
+      reached = true;
+      return route.abort();
+    });
     await page.goto('./e2e/harness/index.html');
     await expect(page.locator('#status')).toHaveText('ready');
     const result = await page.evaluate(() => window.harness.probeWorkerFetch('https://example.com/upload'));
-    expect(result).toEqual({ rejected: true, violatedDirective: 'connect-src' });
+    expect(reached).toBe(false);
+    // WebKit blocks it too, but does not fire securitypolicyviolation inside workers.
+    expect(result).toEqual({ rejected: true, violatedDirective: browserName === 'webkit' ? null : 'connect-src' });
   });
 });

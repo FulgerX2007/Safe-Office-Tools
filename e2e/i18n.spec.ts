@@ -43,7 +43,8 @@ test('the switcher changes the language, keeps the route and survives a reload',
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Cum se verifică');
 });
 
-test('?lang= works offline too', async ({ page, context }) => {
+test('?lang= works offline too', async ({ page, context, browserName }) => {
+  test.skip(browserName === 'webkit', "Playwright's WebKit intercepts navigations before the service worker under any network emulation; check offline mode in real Safari by hand");
   await page.goto('./');
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;

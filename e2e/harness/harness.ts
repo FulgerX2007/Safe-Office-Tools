@@ -9,6 +9,26 @@ interface ProbeResult {
   violatedDirective: string | null;
 }
 
+/**
+ * PDF bytes as a number array (small fixtures) or base64 (large files: much
+ * cheaper to pass through page.evaluate).
+ */
+type PdfBytes = number[] | string;
+
+function toBytes(data: PdfBytes): Uint8Array<ArrayBuffer> {
+  if (typeof data !== 'string') return new Uint8Array(data);
+  const binary = atob(data);
+  const out = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) out[i] = binary.charCodeAt(i);
+  return out;
+}
+
+/**
+ * This page lives at /e2e/harness/, but pdf.js resources are served from the
+ * app root (/pdfjs/…), as they are for the real app at /index.html.
+ */
+const APP_ROOT = new URL('../../', location.href).href;
+
 function probeWorkerFetch(url: string): Promise<ProbeResult> {
   const worker = new Worker(new URL('./probe-worker.ts', import.meta.url), { type: 'module' });
   return new Promise((resolve, reject) => {
@@ -33,11 +53,12 @@ interface OpenResult {
 }
 
 /** Open a PDF and parse every page (fonts, cMaps, images) without drawing. */
-async function open(bytes: number[], passwords: string[] = []): Promise<OpenResult> {
+async function open(bytes: PdfBytes, passwords: string[] = []): Promise<OpenResult> {
   const queue = [...passwords];
   const asked: string[] = [];
   try {
-    const pdf = await openPdf(new Blob([new Uint8Array(bytes)]), {
+    const pdf = await openPdf(new Blob([toBytes(bytes)]), {
+      resourceBase: APP_ROOT,
       askPassword: async (reason) => {
         asked.push(reason);
         return queue.shift() ?? null;
@@ -70,8 +91,8 @@ interface RenderResult {
   cornerBrightness: number;
 }
 
-async function render(bytes: number[], pageNumber: number, dpi: number, quality: number): Promise<RenderResult> {
-  const pdf = await openPdf(new Blob([new Uint8Array(bytes)]), { askPassword: async () => null });
+async function render(bytes: PdfBytes, pageNumber: number, dpi: number, quality: number): Promise<RenderResult> {
+  const pdf = await openPdf(new Blob([toBytes(bytes)]), { askPassword: async () => null, resourceBase: APP_ROOT });
   try {
     const page = await pdf.doc.getPage(pageNumber);
     const canvas = document.createElement('canvas');
@@ -105,8 +126,8 @@ async function render(bytes: number[], pageNumber: number, dpi: number, quality:
  * Render a page at 72 DPI and read the colour at points given as fractions of
  * the page (0,0 = top-left). Used to check orientation and transparency.
  */
-async function colors(bytes: number[], pageNumber: number, points: [number, number][]): Promise<{ width: number; height: number; rgb: number[][] }> {
-  const pdf = await openPdf(new Blob([new Uint8Array(bytes)]), { askPassword: async () => null });
+async function colors(bytes: PdfBytes, pageNumber: number, points: [number, number][]): Promise<{ width: number; height: number; rgb: number[][] }> {
+  const pdf = await openPdf(new Blob([toBytes(bytes)]), { askPassword: async () => null, resourceBase: APP_ROOT });
   try {
     const page = await pdf.doc.getPage(pageNumber);
     const canvas = document.createElement('canvas');
@@ -127,8 +148,8 @@ async function colors(bytes: number[], pageNumber: number, points: [number, numb
 }
 
 /** Text of a page as pdf.js extracts it (proves text is still text). */
-async function text(bytes: number[], pageNumber: number): Promise<string> {
-  const pdf = await openPdf(new Blob([new Uint8Array(bytes)]), { askPassword: async () => null });
+async function text(bytes: PdfBytes, pageNumber: number): Promise<string> {
+  const pdf = await openPdf(new Blob([toBytes(bytes)]), { askPassword: async () => null, resourceBase: APP_ROOT });
   try {
     const page = await pdf.doc.getPage(pageNumber);
     const content = await page.getTextContent();

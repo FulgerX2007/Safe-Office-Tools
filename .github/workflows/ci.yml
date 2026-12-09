@@ -24,7 +24,7 @@ jobs:
       - run: npm run coverage
       # Production build + dist/SHA256SUMS.
       - run: npm run build
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium firefox webkit
       - run: npm run e2e
 
       - name: Reproducible build (second clean build in another directory)

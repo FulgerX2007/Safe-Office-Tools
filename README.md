@@ -88,7 +88,7 @@ npm ci
 npm run dev        # dev-сервер (без CSP и service worker)
 npm run check      # tsc + eslint + unit-тесты (Vitest)
 npm run coverage   # unit-тесты с порогом покрытия 80% для src/core и src/tools
-npm run e2e        # Playwright (Chromium) против production-сборки под теми же заголовками
+npm run e2e        # Playwright (Chromium, Firefox, WebKit) против production-сборки под теми же заголовками
 npm run build      # dist/ + dist/_headers + dist/SHA256SUMS
 ```
 
