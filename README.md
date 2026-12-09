@@ -99,6 +99,15 @@ npm run build      # dist/ + dist/_headers + dist/SHA256SUMS
 
 Фикстуры PDF для e2e лежат в `e2e/fixtures/` и пересоздаются `node scripts/make-fixtures.mjs` (см. `e2e/fixtures/README.md`).
 
+## Релизы
+
+1. Поднимите версию в `package.json` (`npm version 0.2.0 --no-git-tag-version`), закоммитьте в `main`.
+2. Поставьте тег и отправьте его: `git tag v0.2.0 && git push origin v0.2.0`.
+
+GitHub Actions соберёт сайт, проверит, что тег совпадает с версией, и опубликует релиз с архивом сайта и `SHA256SUMS`;
+образ `ghcr.io/fulgerx2007/safe-office-tools:0.2.0` появится там же автоматически.
+Внизу сайта версия будет показана как `0.2.0 · v0.2.0`.
+
 ## Языки
 
 Тексты интерфейса лежат в `src/i18n/`: `ru.ts` — эталон, `ro.ts` и `en.ts` обязаны повторять его структуру (иначе не соберётся `tsc`; unit-тест дополнительно проверяет, что в них не осталось кириллицы).
