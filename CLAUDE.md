@@ -99,6 +99,7 @@ docker compose up -d --build     # self-hosted nginx on :8080, config generated 
 - The harness lives at `/e2e/harness/`: pass `resourceBase` (the app root) to `openPdf`, or pdf.js fetches `/e2e/harness/pdfjs/…` and gets index.html with status 200. Assert resource responses with `trackPdfjsResources`, not just requests.
 - Scope e2e text assertions to `.result`: messages are duplicated in an sr-only live region.
 - Unit tests run in Russian, the module default; switch with `setLocale()` and restore it in `afterEach`. e2e runs Chromium with `locale: 'ru-RU'`, and `e2e/i18n.spec.ts` covers the other languages.
+- `e2e/a11y.spec.ts` runs axe (WCAG 2.1 AA) on every route in ru/ro/en and on each tool with files loaded. Add new screens and states there.
 - `main.test.ts` and `view.test.ts` render every screen in `en`/`ro` and fail on any Cyrillic left in text or attributes. Extend them when adding a screen.
 
 ## Adding a tool
