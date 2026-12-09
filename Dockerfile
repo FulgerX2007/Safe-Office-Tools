@@ -1,7 +1,9 @@
 # syntax=docker/dockerfile:1
 
 # ---- build: the same `npm ci && npm run build` as CI ----
-FROM node:22-alpine AS build
+# Runs on the builder's own platform: the output is static files, the same for
+# every target, so a multi-arch image needs no emulated Node build.
+FROM --platform=$BUILDPLATFORM node:22-alpine AS build
 # git: the build stamps `git describe` into the app (see vite-plugins/build-info.ts).
 RUN apk add --no-cache git
 WORKDIR /app

@@ -61,6 +61,11 @@ diff dist/SHA256SUMS <SHA256SUMS из релиза>   # главная пров�
 
 ## Свой сервер (Docker)
 
+Готовый образ (Intel/AMD и ARM) публикуется в `ghcr.io/fulgerx2007/safe-office-tools` при каждом изменении `main`.
+Пошаговая установка на Synology с HTTPS: [docs/deploy/synology.md](docs/deploy/synology.md).
+
+Собрать и запустить локально:
+
 ```bash
 docker compose up -d --build     # http://localhost:8080 (порт: PORT=9000 docker compose up -d)
 ```
