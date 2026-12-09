@@ -31,3 +31,8 @@ export function trackPdfjsResources(context: BrowserContext): ResourceHit[] {
   });
   return hits;
 }
+
+/** Bytes for the harness as base64: far cheaper than a number array for large PDFs. */
+export function base64(bytes: Uint8Array | number[]): string {
+  return Buffer.from(bytes instanceof Uint8Array ? bytes : Uint8Array.from(bytes)).toString('base64');
+}

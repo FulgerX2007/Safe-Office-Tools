@@ -1,4 +1,4 @@
-import { fixture, openHarness } from './harness';
+import { base64, fixture, openHarness } from './harness';
 import { expect, test } from './fixtures/network-guard';
 
 test.describe('rendering pages to JPEG', () => {
@@ -37,7 +37,7 @@ test.describe('rendering pages to JPEG', () => {
   test('JPEG images inside a PDF are drawn (not blank)', async ({ page }) => {
     // Regression: WebKit's ImageDecoder gave pdf.js white pixels for every scan.
     await openHarness(page);
-    const { rgb } = await page.evaluate((b) => window.harness.colors(b, 1, [[0.5, 0.5], [0.25, 0.25]]), fixture('photos.pdf'));
+    const { rgb } = await page.evaluate((b) => window.harness.colors(b, 1, [[0.5, 0.5], [0.25, 0.25]]), base64(fixture('photos.pdf')));
     for (const px of rgb) expect(Math.min(...px), `${px}`).toBeLessThan(200);
   });
 
