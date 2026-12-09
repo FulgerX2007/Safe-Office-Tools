@@ -339,6 +339,12 @@ a.card:hover {
   .nav {
     order: 3;
     flex-basis: 100%;
+    /* One row that scrolls sideways instead of wrapping as tools are added. */
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-inline: -16px;
+    padding-inline: 12px;
   }
   .header-link {
     order: 4;
@@ -788,8 +794,8 @@ a.card:hover {
   display: none !important;
 }
 
-/* ---------- JPG → PDF ---------- */
-.img-list {
+/* ---------- File lists (JPG → PDF, merge PDF) ---------- */
+.file-list {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -797,7 +803,7 @@ a.card:hover {
   padding: 0;
   list-style: none;
 }
-.img-item {
+.file-item {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -806,7 +812,7 @@ a.card:hover {
   border-radius: var(--radius-sm);
   background: var(--surface);
 }
-.img-thumb {
+.file-thumb {
   flex: none;
   width: 56px;
   height: 56px;
@@ -814,11 +820,11 @@ a.card:hover {
   background: var(--bg);
   object-fit: contain;
 }
-.img-meta {
+.file-item-meta {
   flex: 1;
   min-width: 0;
 }
-.img-actions {
+.file-item-actions {
   display: flex;
   gap: 4px;
 }
@@ -863,11 +869,15 @@ label.btn[aria-disabled='true'] {
   cursor: not-allowed;
 }
 @media (max-width: 600px) {
-  .img-item {
+  .file-item {
     flex-wrap: wrap;
   }
-  .img-actions {
+  .file-item-actions {
     width: 100%;
     justify-content: flex-end;
   }
+}
+.file-item--bad {
+  border-color: var(--danger);
+  background: var(--danger-soft);
 }

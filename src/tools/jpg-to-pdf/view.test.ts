@@ -45,7 +45,7 @@ const button = (label: string | RegExp) =>
     const name = b.getAttribute('aria-label') ?? b.textContent ?? '';
     return typeof label === 'string' ? name === label : label.test(name);
   })!;
-const names = () => $$('.img-item .file-name').map((n) => n.textContent);
+const names = () => $$('.file-item .file-name').map((n) => n.textContent);
 
 async function pick(files: File[], inputId = 'img-files') {
   const input = $<HTMLInputElement>(`#${inputId}`);
@@ -82,7 +82,7 @@ describe('adding images', () => {
     await mountWith([jpg('a.jpg'), text('fake.jpg'), png('b.png'), text('notes.txt')]);
     expect(names()).toEqual(['a.jpg', 'b.png']);
     expect($('[role="alert"]').textContent).toBe('Пропущено — это не JPG и не PNG: fake.jpg, notes.txt');
-    expect($$<HTMLImageElement>('.img-thumb').every((img) => img.src.startsWith('blob:'))).toBe(true);
+    expect($$<HTMLImageElement>('.file-thumb').every((img) => img.src.startsWith('blob:'))).toBe(true);
     expect($('.summary-title').textContent).toBe('2 картинки → 1 PDF');
   });
 
@@ -110,7 +110,7 @@ describe('ordering', () => {
     expect($('.sr-only[aria-live]').textContent).toBe('a.jpg теперь на странице 2');
     button('Выше: c.jpg').click();
     expect(names()).toEqual(['b.jpg', 'c.jpg', 'a.jpg']);
-    expect($$('.img-item .muted').map((n) => n.textContent?.split(' · ')[0])).toEqual(['Стр. 1', 'Стр. 2', 'Стр. 3']);
+    expect($$('.file-item .muted').map((n) => n.textContent?.split(' · ')[0])).toEqual(['Стр. 1', 'Стр. 2', 'Стр. 3']);
   });
 
   it('sorts by name the way people number files (2 before 10)', async () => {
@@ -122,7 +122,7 @@ describe('ordering', () => {
   it('removing an image releases its preview; removing the last one returns to the picker', async () => {
     const revoke = vi.spyOn(URL, 'revokeObjectURL');
     await mountWith([jpg('a.jpg'), jpg('b.jpg')]);
-    const url = $<HTMLImageElement>('.img-thumb').src;
+    const url = $<HTMLImageElement>('.file-thumb').src;
     button('Убрать: a.jpg').click();
     expect(revoke).toHaveBeenCalledWith(url);
     expect(names()).toEqual(['b.jpg']);
