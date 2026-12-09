@@ -38,7 +38,11 @@ docker compose up -d --build     # self-hosted nginx on :8080, config generated 
   - `build-pdf.ts`: pdf-lib, one page per image; JPEG bytes are embedded as-is
   - `image-info.ts`: type by magic bytes + EXIF orientation
   - `page-layout.ts`: page size, fit, and the `cm` matrix for EXIF orientations
-- `src/core/filenames.ts`: `safeBaseName()` for download names.
+- In `merge-pdf/`:
+  - `view.ts`: UI with injectable `ViewDeps`
+  - `merge.ts`: `inspectPdf` (page count or problem, checked on add) and `mergePdfs` (pdf-lib `copyPages`)
+- `src/ui/file-list.ts`: the ordered file list (↑ ↓ ×, sort by name, picker, drop zone) shared by JPG → PDF and merge PDF.
+- `src/core/filenames.ts`: `safeBaseName()` for download names. `src/core/pdf-signature.ts`: `%PDF` check.
 - `security/csp.ts`: the single source of truth for CSP and the other security headers. It feeds `_headers`, `vite preview` and the nginx config of the Docker image (`scripts/nginx-conf.mjs`).
 - `vite-plugins/`: build plugins:
   - `csp.ts`: `<meta>` + `_headers`
@@ -63,6 +67,7 @@ docker compose up -d --build     # self-hosted nginx on :8080, config generated 
   - no `Date.now()` or random values at build time;
   - no source maps;
   - version and commit come only from `package.json` + `git describe`.
+- pdf-lib's error classes do not survive transpilation, so `instanceof EncryptedPDFError` never matches. Load with `ignoreEncryption: true` and check `doc.isEncrypted` instead.
 - pdf-lib stamps its own Producer on `create()`/`load()`/`save()`: always pass `updateMetadata: false` and set the metadata yourself. Never put user file names into PDF metadata.
 - Pin exact dependency versions. `pdfjs-dist` upgrades need a full e2e run: resource paths and the wasm fallback behaviour change between majors.
 - UI text exists in three languages: Russian, Romanian and English. Never hard-code UI text.

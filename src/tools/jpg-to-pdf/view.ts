@@ -3,6 +3,7 @@ import { createScope, type Scope } from '../../core/resources';
 import type { Unmount } from '../../core/tools';
 import { t } from '../../i18n';
 import { h, icon, ICONS } from '../../ui/dom';
+import { acceptDrops, focusMoved, moveItem, multiFileInput, renderFileList, sortByFileName } from '../../ui/file-list';
 import { formatBytes } from '../../ui/format';
 import { buildPdf, ImageError } from './build-pdf';
 import { pdfFileName } from './filenames';
@@ -51,28 +52,8 @@ export function mountJpgToPdf(el: HTMLElement, deps: ViewDeps = defaultDeps()): 
   const announce = (text: string) => (status.textContent = text);
 
   // ---------- adding files ----------
-  const fileInput = (id: string) => {
-    const input = h('input', { type: 'file', accept: ACCEPT, multiple: true, class: 'sr-only', id });
-    input.addEventListener('change', () => {
-      const files = [...(input.files ?? [])];
-      input.value = '';
-      void add(files);
-    });
-    return input;
-  };
-
-  const acceptDrops = (zone: HTMLElement) => {
-    zone.addEventListener('dragover', (e) => {
-      e.preventDefault();
-      zone.classList.add('dropzone--over');
-    });
-    zone.addEventListener('dragleave', () => zone.classList.remove('dropzone--over'));
-    zone.addEventListener('drop', (e) => {
-      e.preventDefault();
-      zone.classList.remove('dropzone--over');
-      void add([...(e.dataTransfer?.files ?? [])]);
-    });
-  };
+  const fileInput = (id: string) => multiFileInput(id, ACCEPT, (files) => void add(files));
+  const dropTarget = (zone: HTMLElement) => acceptDrops(zone, (files) => void add(files));
 
   async function add(files: File[]) {
     if (building || files.length === 0) return;
@@ -95,15 +76,12 @@ export function mountJpgToPdf(el: HTMLElement, deps: ViewDeps = defaultDeps()): 
     render();
   }
 
-  function move(index: number, delta: number) {
-    const to = index + delta;
-    if (to < 0 || to >= items.length) return;
-    const [item] = items.splice(index, 1);
-    items.splice(to, 0, item!);
+  function move(index: number, delta: -1 | 1) {
+    const item = moveItem(items, index, delta);
+    if (!item) return;
     render();
-    announce(m.moved(item!.file.name, to + 1));
-    // Keep keyboard focus on the same button of the moved item.
-    root.querySelector<HTMLButtonElement>(`[data-item="${item!.id}"] [data-move="${delta}"]`)?.focus();
+    announce(m.moved(item.file.name, index + delta + 1));
+    focusMoved(root, item.id, delta);
   }
 
   function remove(index: number) {
@@ -124,31 +102,20 @@ export function mountJpgToPdf(el: HTMLElement, deps: ViewDeps = defaultDeps()): 
         h('span', { class: 'dropzone-title' }, m.drop),
         h('span', { class: 'dropzone-hint' }, m.dropHint),
       );
-      acceptDrops(zone);
+      dropTarget(zone);
       root.replaceChildren(...(alert ? [alert] : []), input, zone);
       return;
     }
 
     const busy = building !== null;
-    const list = h(
-      'ol',
-      { class: 'img-list', 'aria-label': m.listLabel },
-      ...items.map((item, i) =>
-        h(
-          'li',
-          { class: 'img-item', 'data-item': item.id },
-          h('img', { class: 'img-thumb', src: item.url, alt: '', loading: 'lazy', decoding: 'async' }),
-          h('div', { class: 'img-meta' }, h('div', { class: 'file-name' }, item.file.name), h('div', { class: 'muted small' }, `${m.page(i + 1)} · ${formatBytes(item.file.size)}`)),
-          h(
-            'div',
-            { class: 'img-actions' },
-            h('button', { type: 'button', class: 'btn btn--icon', 'data-move': -1, 'aria-label': m.up(item.file.name), disabled: busy || i === 0, onClick: () => move(i, -1) }, '↑'),
-            h('button', { type: 'button', class: 'btn btn--icon', 'data-move': 1, 'aria-label': m.down(item.file.name), disabled: busy || i === items.length - 1, onClick: () => move(i, 1) }, '↓'),
-            h('button', { type: 'button', class: 'btn btn--icon btn--danger', 'aria-label': m.remove(item.file.name), disabled: busy, onClick: () => remove(i) }, '×'),
-          ),
-        ),
-      ),
-    );
+    const list = renderFileList(items, {
+      texts: { label: m.listLabel, up: m.up, down: m.down, remove: m.remove },
+      busy,
+      thumb: (item) => h('img', { class: 'file-thumb', src: item.url, alt: '', loading: 'lazy', decoding: 'async' }),
+      meta: (item, i) => `${m.page(i + 1)} · ${formatBytes(item.file.size)}`,
+      onMove: move,
+      onRemove: remove,
+    });
 
     const addInput = fileInput('img-more');
     const listPanel = h(
@@ -169,7 +136,7 @@ export function mountJpgToPdf(el: HTMLElement, deps: ViewDeps = defaultDeps()): 
       ),
       list,
     );
-    acceptDrops(listPanel);
+    dropTarget(listPanel);
 
     const settings = h(
       'section',
@@ -224,8 +191,7 @@ export function mountJpgToPdf(el: HTMLElement, deps: ViewDeps = defaultDeps()): 
   }
 
   function sortByName() {
-    const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
-    items.sort((a, b) => collator.compare(a.file.name, b.file.name));
+    sortByFileName(items);
     render();
   }
 

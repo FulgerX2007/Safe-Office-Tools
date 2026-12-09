@@ -73,7 +73,7 @@ test('"Same as image" and no margins: the page is the photo at 96 DPI', async ({
 
 test('sort by name, remove, clear', async ({ page }) => {
   await openTool(page, ['photo-exif6.jpg', 'alpha.png', 'landscape.jpg']);
-  const names = page.locator('.img-item .file-name');
+  const names = page.locator('.file-item .file-name');
   await page.getByRole('button', { name: 'Сортировать по имени' }).click();
   await expect(names).toHaveText(['alpha.png', 'landscape.jpg', 'photo-exif6.jpg']);
   await page.getByRole('button', { name: 'Убрать: landscape.jpg' }).click();

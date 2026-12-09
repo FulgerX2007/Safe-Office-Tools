@@ -1,4 +1,5 @@
 import type { PDFDocumentProxy } from 'pdfjs-dist';
+import { hasPdfSignature } from '../../core/pdf-signature';
 import { t } from '../../i18n';
 import { pdfjs, resourceUrls } from './pdfjs';
 
@@ -32,18 +33,7 @@ export interface OpenedPdf {
   destroy(): Promise<void>;
 }
 
-const SIGNATURE = [0x25, 0x50, 0x44, 0x46]; // %PDF
-const SIGNATURE_WINDOW = 1024;
-
-/** PDF readers accept the header anywhere in the first 1024 bytes. */
-export function hasPdfSignature(bytes: Uint8Array): boolean {
-  const end = Math.min(bytes.length, SIGNATURE_WINDOW) - SIGNATURE.length;
-  outer: for (let i = 0; i <= end; i++) {
-    for (let j = 0; j < SIGNATURE.length; j++) if (bytes[i + j] !== SIGNATURE[j]) continue outer;
-    return true;
-  }
-  return false;
-}
+export { hasPdfSignature };
 
 export async function openPdf(file: Blob, opts: OpenPdfOptions): Promise<OpenedPdf> {
   if (opts.signal?.aborted) throw new PdfCancelledError();
