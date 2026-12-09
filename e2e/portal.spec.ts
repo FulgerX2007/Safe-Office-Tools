@@ -13,11 +13,11 @@ test('home → tool → back', async ({ page }) => {
 
 test('upcoming tools are announced on the home page, not linked', async ({ page }) => {
   await page.goto('./');
-  const card = page.locator('.card--soon', { hasText: 'JPG → PDF' });
+  const card = page.locator('.card--soon', { hasText: 'Сжать PDF' });
   await expect(card).toBeVisible();
   await expect(card).toContainText('Скоро');
-  await expect(page.getByRole('link', { name: /JPG → PDF/ })).toHaveCount(0);
-  await expect(page.getByRole('navigation', { name: 'Инструменты' })).not.toContainText('JPG → PDF');
+  await expect(page.getByRole('link', { name: /Сжать PDF/ })).toHaveCount(0);
+  await expect(page.getByRole('navigation', { name: 'Инструменты' })).not.toContainText('Сжать PDF');
 });
 
 test('unknown route falls back to home', async ({ page }) => {
