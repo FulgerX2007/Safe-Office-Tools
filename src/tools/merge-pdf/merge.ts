@@ -1,8 +1,8 @@
 import { PDFDocument } from 'pdf-lib';
 import { safeBaseName } from '../../core/filenames';
-import { hasPdfSignature, SIGNATURE_WINDOW } from '../../core/pdf-signature';
+import { loadPdfDocument, PdfLoadError, type PdfProblem } from '../../core/pdf-load';
 
-export type PdfProblem = 'empty' | 'notPdf' | 'encrypted' | 'corrupt';
+export type { PdfProblem };
 
 /** A file that cannot be merged; `fileName` says which. */
 export class MergeError extends Error {
@@ -25,25 +25,14 @@ export type Inspection = { ok: true; pages: number } | { ok: false; reason: PdfP
 
 const PRODUCER = 'Safe Office Tools';
 
-/** pdf-lib stamps its own producer on load/save unless told not to. */
-const LOAD_OPTIONS = { updateMetadata: false } as const;
 
 async function load(name: string, file: Blob): Promise<PDFDocument> {
-  if (file.size === 0) throw new MergeError(name, 'empty');
-  if (!hasPdfSignature(new Uint8Array(await file.slice(0, SIGNATURE_WINDOW).arrayBuffer()))) throw new MergeError(name, 'notPdf');
-  let doc: PDFDocument;
   try {
-    // ignoreEncryption only lets us *see* that it is encrypted (pdf-lib's own
-    // EncryptedPDFError does not survive transpilation as a class to test with).
-    doc = await PDFDocument.load(new Uint8Array(await file.arrayBuffer()), { ...LOAD_OPTIONS, ignoreEncryption: true });
-    // A broken file can parse and still fail here, so it counts as part of loading.
-    doc.getPageCount();
+    return await loadPdfDocument(file);
   } catch (e) {
-    throw new MergeError(name, 'corrupt', { cause: e });
+    if (e instanceof PdfLoadError) throw new MergeError(name, e.reason, { cause: e });
+    throw e;
   }
-  // pdf-lib cannot decrypt: any encrypted PDF, even one without a user password, is refused.
-  if (doc.isEncrypted) throw new MergeError(name, 'encrypted');
-  return doc;
 }
 
 /** Checked as soon as a file is added, so problems show up before merging. */
@@ -70,7 +59,7 @@ const abortError = () => new DOMException('Merge cancelled', 'AbortError');
  * sources) are not. Nothing about the source files goes into the metadata.
  */
 export async function mergePdfs(sources: readonly SourcePdf[], opts: MergeOptions = {}): Promise<Uint8Array> {
-  const out = await PDFDocument.create(LOAD_OPTIONS);
+  const out = await PDFDocument.create({ updateMetadata: false });
   const now = new Date();
   out.setProducer(PRODUCER);
   out.setCreator(PRODUCER);
