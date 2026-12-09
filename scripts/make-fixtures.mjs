@@ -7,7 +7,8 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { degrees, PDFDocument, PDFName, PDFString, rgb, StandardFonts } from 'pdf-lib';
+import { deflateSync } from 'node:zlib';
+import { concatTransformationMatrix, degrees, drawObject, PDFDocument, PDFName, PDFString, popGraphicsState, pushGraphicsState, rgb, StandardFonts } from 'pdf-lib';
 
 const OUT = fileURLToPath(new URL('../e2e/fixtures/', import.meta.url));
 const FIXED_DATE = new Date('2026-01-01T00:00:00Z');
@@ -97,6 +98,57 @@ png.save(out + 'alpha.png', 'PNG')
   writeFileSync(join(OUT, 'not-an-image.jpg'), Buffer.from('this is plain text, not a JPEG\n'));
 }
 
+// For "compress PDF": a scan-like JPEG, a Flate RGB image with PNG predictor,
+// a CMYK JPEG and a PNG with transparency (SMask) — plus real text that must survive.
+async function photos(dir) {
+  execFileSync('python3', ['-I', '-c', `
+import random
+from PIL import Image
+random.seed(7)
+def smooth(w, h, mode, small=(40, 56)):
+    bands = len(mode)
+    data = bytes(random.getrandbits(8) for _ in range(small[0] * small[1] * bands))
+    return Image.frombytes(mode, small, data).resize((w, h), Image.BICUBIC)
+d = ${JSON.stringify(dir)} + '/'
+smooth(1000, 1400, 'RGB').save(d + 'photo.jpg', 'JPEG', quality=95)
+smooth(200, 200, 'CMYK', (20, 20)).save(d + 'cmyk.jpg', 'JPEG', quality=95)
+open(d + 'flate.rgb', 'wb').write(smooth(600, 800, 'RGB', (30, 40)).tobytes())
+smooth(300, 300, 'RGBA', (15, 15)).save(d + 'alpha.png', 'PNG')
+`]);
+  const doc = await newDoc();
+  doc.setTitle('Photos');
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const drawRef = (page, ref, x, y, w, h) =>
+    page.pushOperators(pushGraphicsState(), concatTransformationMatrix(w, 0, 0, h, x, y), drawObject(page.node.newXObject('Image', ref)), popGraphicsState());
+
+  const p1 = doc.addPage(A4);
+  p1.drawImage(await doc.embedJpg(readFileSync(join(dir, 'photo.jpg'))), { x: 0, y: 0, width: A4[0], height: A4[1] });
+
+  // 600x800 RGB, every row PNG-filtered with "Sub", FlateDecode + /Predictor 15.
+  const [w, h] = [600, 800];
+  const raw = readFileSync(join(dir, 'flate.rgb'));
+  const filtered = Buffer.alloc(h * (w * 3 + 1));
+  for (let y = 0; y < h; y++) {
+    filtered[y * (w * 3 + 1)] = 1;
+    for (let x = 0; x < w * 3; x++) {
+      const left = x >= 3 ? raw[y * w * 3 + x - 3] : 0;
+      filtered[y * (w * 3 + 1) + 1 + x] = (raw[y * w * 3 + x] - left) & 0xff;
+    }
+  }
+  const flate = doc.context.stream(deflateSync(filtered, { level: 9 }), {
+    Type: 'XObject', Subtype: 'Image', Width: w, Height: h, ColorSpace: 'DeviceRGB', BitsPerComponent: 8,
+    Filter: 'FlateDecode', DecodeParms: { Predictor: 15, Colors: 3, Columns: w, BitsPerComponent: 8 },
+  });
+  const p2 = doc.addPage(A4);
+  drawRef(p2, doc.context.register(flate), 50, 150, 495, 660);
+
+  const p3 = doc.addPage(A4);
+  p3.drawText('Searchable text 12345', { x: 56, y: A4[1] - 80, size: 24, font });
+  p3.drawImage(await doc.embedJpg(readFileSync(join(dir, 'cmyk.jpg'))), { x: 56, y: 400, width: 200, height: 200 });
+  p3.drawImage(await doc.embedPng(readFileSync(join(dir, 'alpha.png'))), { x: 300, y: 400, width: 200, height: 200 });
+  return save(doc);
+}
+
 async function jpx(dir) {
   const doc = await newDoc();
   doc.setTitle('JPEG 2000 image');
@@ -150,6 +202,7 @@ try {
   writeFileSync(join(OUT, 'empty.pdf'), Buffer.alloc(0));
   writeFileSync(join(OUT, 'many-250p.pdf'), await many());
   images();
+  writeFileSync(join(OUT, 'photos.pdf'), await photos(dir));
   writeFileSync(join(OUT, 'truncated.pdf'), Buffer.from(samplePdf).subarray(0, Math.floor(samplePdf.length * 0.6)));
   // AES-256, password "test123". The file key is random, so protected.pdf differs on every run
   // (all other fixtures are byte-identical); --static-id/--static-aes-iv keep the rest stable.

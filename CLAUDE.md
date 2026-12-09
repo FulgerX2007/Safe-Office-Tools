@@ -41,6 +41,13 @@ docker compose up -d --build     # self-hosted nginx on :8080, config generated 
 - In `merge-pdf/`:
   - `view.ts`: UI with injectable `ViewDeps`
   - `merge.ts`: `inspectPdf` (page count or problem, checked on add) and `mergePdfs` (pdf-lib `copyPages`)
+- In `compress-pdf/`:
+  - `view.ts`: UI with injectable `ViewDeps`
+  - `images.ts`: which image XObjects are safe to re-encode (`findImages`), soft masks excluded, and the DPI cap
+  - `flate-image.ts`: FlateDecode + PNG predictors → RGBA (pdf-lib does not undo predictors)
+  - `encode.ts`: browser JPEG encoding (`createImageBitmap` + `OffscreenCanvas`); strips APP1 so EXIF orientation is not applied
+  - `compress.ts`: `analyzePdf`, `compressPdf` (replaces a stream only when the result is ≥5% smaller)
+- `src/core/pdf-load.ts`: `loadPdfDocument` / `PdfLoadError` for every pdf-lib tool (encrypted, broken, not a PDF).
 - `src/ui/file-list.ts`: the ordered file list (↑ ↓ ×, sort by name, picker, drop zone) shared by JPG → PDF and merge PDF.
 - `src/core/filenames.ts`: `safeBaseName()` for download names. `src/core/pdf-signature.ts`: `%PDF` check.
 - `security/csp.ts`: the single source of truth for CSP and the other security headers. It feeds `_headers`, `vite preview` and the nginx config of the Docker image (`scripts/nginx-conf.mjs`).
@@ -68,6 +75,7 @@ docker compose up -d --build     # self-hosted nginx on :8080, config generated 
   - no source maps;
   - version and commit come only from `package.json` + `git describe`.
 - pdf-lib's error classes do not survive transpilation, so `instanceof EncryptedPDFError` never matches. Load with `ignoreEncryption: true` and check `doc.isEncrypted` instead.
+- `doc.save()` regenerates form field appearances unless `updateFieldAppearances: false`: pass it whenever the input is a user's document.
 - pdf-lib stamps its own Producer on `create()`/`load()`/`save()`: always pass `updateMetadata: false` and set the metadata yourself. Never put user file names into PDF metadata.
 - Pin exact dependency versions. `pdfjs-dist` upgrades need a full e2e run: resource paths and the wasm fallback behaviour change between majors.
 - UI text exists in three languages: Russian, Romanian and English. Never hard-code UI text.

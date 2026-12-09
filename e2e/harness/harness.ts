@@ -126,7 +126,19 @@ async function colors(bytes: number[], pageNumber: number, points: [number, numb
   }
 }
 
-const harness = { probeWorkerFetch, open, render, colors };
+/** Text of a page as pdf.js extracts it (proves text is still text). */
+async function text(bytes: number[], pageNumber: number): Promise<string> {
+  const pdf = await openPdf(new Blob([new Uint8Array(bytes)]), { askPassword: async () => null });
+  try {
+    const page = await pdf.doc.getPage(pageNumber);
+    const content = await page.getTextContent();
+    return content.items.map((item) => ('str' in item ? item.str : '')).join('');
+  } finally {
+    await pdf.destroy();
+  }
+}
+
+const harness = { probeWorkerFetch, open, render, colors, text };
 declare global {
   interface Window {
     harness: typeof harness;

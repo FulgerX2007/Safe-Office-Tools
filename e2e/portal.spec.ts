@@ -11,13 +11,20 @@ test('home → tool → back', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Конвертация файлов без отправки на сервер');
 });
 
-test('upcoming tools are announced on the home page, not linked', async ({ page }) => {
+test('every tool on the home page opens', async ({ page }) => {
+  const tools: [string, string][] = [
+    ['PDF → JPG', 'PDF в JPG'],
+    ['JPG → PDF', 'JPG в PDF'],
+    ['Объединить PDF', 'Объединить PDF'],
+    ['Сжать PDF', 'Сжать PDF'],
+  ];
+  for (const [card, heading] of tools) {
+    await page.goto('./');
+    await page.locator('main').getByRole('link', { name: new RegExp(card) }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
+  }
   await page.goto('./');
-  const card = page.locator('.card--soon', { hasText: 'Сжать PDF' });
-  await expect(card).toBeVisible();
-  await expect(card).toContainText('Скоро');
-  await expect(page.getByRole('link', { name: /Сжать PDF/ })).toHaveCount(0);
-  await expect(page.getByRole('navigation', { name: 'Инструменты' })).not.toContainText('Сжать PDF');
+  await expect(page.locator('.card--soon')).toHaveCount(0);
 });
 
 test('unknown route falls back to home', async ({ page }) => {
