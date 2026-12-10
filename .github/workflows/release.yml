@@ -1,0 +1,56 @@
+name: Release
+
+# Push a tag vX.Y.Z (matching package.json) to publish a GitHub Release with
+# the site files and SHA256SUMS: what README and the "How to verify" page
+# tell people to compare their own build against. The Image workflow tags
+# the container image X.Y.Z from the same tag.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Full history and tags: the build stamps `git describe` into the app.
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Tag matches package.json
+        run: |
+          version=$(node -p "require('./package.json').version")
+          test "v$version" = "$GITHUB_REF_NAME" || { echo "Tag $GITHUB_REF_NAME does not match package.json version $version"; exit 1; }
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+      - name: Archive the site
+        run: |
+          name="safe-office-tools-${GITHUB_REF_NAME#v}"
+          (cd dist && zip -X -r "../$name.zip" .)
+          cp dist/SHA256SUMS SHA256SUMS
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ARCHIVE="safe-office-tools-${GITHUB_REF_NAME#v}.zip"
+          cat > notes.md <<NOTES
+          Build of \`$GITHUB_REF_NAME\` (commit \`${GITHUB_SHA::7}\`).
+
+          **Check that a site runs exactly this code:** build it yourself and compare.
+
+          \`\`\`bash
+          git checkout $GITHUB_REF_NAME && npm ci && npm run build
+          diff dist/SHA256SUMS SHA256SUMS   # SHA256SUMS from this release
+          \`\`\`
+
+          - \`$ARCHIVE\`: the site as served (\`dist/\`), with \`_headers\` for the security headers.
+          - Container image: \`ghcr.io/fulgerx2007/safe-office-tools:${GITHUB_REF_NAME#v}\` (amd64, arm64).
+          NOTES
+          gh release create "$GITHUB_REF_NAME" "$ARCHIVE" SHA256SUMS --title "$GITHUB_REF_NAME" --notes-file notes.md --verify-tag
