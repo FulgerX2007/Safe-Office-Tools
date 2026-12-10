@@ -63,6 +63,7 @@ diff dist/SHA256SUMS <SHA256SUMS из релиза>   # главная пров�
 
 Готовый образ (Intel/AMD и ARM) публикуется в `ghcr.io/fulgerx2007/safe-office-tools` при каждом изменении `main`.
 Пошаговая установка на Synology с HTTPS: [docs/deploy/synology.md](docs/deploy/synology.md).
+Стек в Portainer (любой Docker-хост): [docs/deploy/portainer.md](docs/deploy/portainer.md).
 
 Собрать и запустить локально:
 

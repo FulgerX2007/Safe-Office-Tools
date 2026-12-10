@@ -15,7 +15,8 @@ npm run server                   # build + the Go server on :8080 with an access
 (cd server && go test -tags nosite ./...)   # Go server tests without a site; CI also runs them with dist/ in server/site/
 docker compose up -d --build     # self-hosted Go server (FROM scratch) on :8080
 # The image is published to ghcr.io/fulgerx2007/safe-office-tools by .github/workflows/image.yml (amd64 + arm64);
-# deploy/synology/compose.yaml + docs/deploy/synology.md use it on a Synology NAS.
+# deploy/synology/compose.yaml + docs/deploy/synology.md use it on a Synology NAS;
+# deploy/portainer/compose.yaml + docs/deploy/portainer.md as a Portainer stack.
 ```
 
 ## Layout
