@@ -51,48 +51,23 @@ export function securityHeaders(): Record<string, string> {
   };
 }
 
-/** `_headers` file for Cloudflare Pages / Netlify. */
-export function headersFile(): string {
-  const lines = Object.entries(securityHeaders()).map(([k, v]) => `  ${k}: ${v}`);
-  // The service worker must be revalidated, or users stay on an old version.
-  return ['/*', ...lines, '', '/sw.js', '  Cache-Control: no-cache', ''].join('\n');
-}
+/**
+ * Cache rules on top of `securityHeaders()`. Everything else is revalidated by ETag.
+ * - `/sw.js` must be revalidated, or users stay on an old version.
+ * - `/assets/*` names carry a content hash (Vite), so they never change.
+ */
+export const CACHE_RULES: Readonly<Record<string, string>> = {
+  '/sw.js': 'no-cache',
+  '/assets/*': 'public, max-age=31536000, immutable',
+};
 
 /**
- * nginx `server` block for self-hosting (see Dockerfile). Same headers as
- * `_headers`. `add_header` is repeated in every location on purpose: nginx
- * drops inherited `add_header`s as soon as a location declares its own.
+ * `_headers` file (Netlify format). Read by Cloudflare Pages / Netlify and by
+ * the Go server of the Docker image (`server/headers.go`), which accepts only
+ * this subset: exact paths, `/dir/*` and `/*`; rules that match are combined.
  */
-export function nginxConf(port = 8080): string {
-  const headers = Object.entries(securityHeaders())
-    .map(([k, v]) => `add_header ${k} "${v.replace(/"/g, '\\"')}" always;`);
-  const block = (extra: string[] = []) => [...headers, ...extra].map((l) => `    ${l}`).join('\n');
-  return `# Generated from security/csp.ts by scripts/nginx-conf.mjs. Do not edit.
-server {
-  listen ${port};
-  server_name _;
-  root /usr/share/nginx/html;
-  server_tokens off;
-  charset utf-8;
-
-  include /etc/nginx/mime.types;
-  types {
-    text/javascript mjs;
-    application/manifest+json webmanifest;
-  }
-
-  # The deploy files are not part of the site.
-  location = /_headers { return 404; }
-
-  # The service worker must be revalidated, or users stay on an old version.
-  location = /sw.js {
-${block(['add_header Cache-Control "no-cache" always;'])}
-  }
-
-  location / {
-${block()}
-    try_files $uri $uri/ =404;
-  }
-}
-`;
+export function headersFile(): string {
+  const lines = Object.entries(securityHeaders()).map(([k, v]) => `  ${k}: ${v}`);
+  const cache = Object.entries(CACHE_RULES).flatMap(([path, value]) => ['', path, `  Cache-Control: ${value}`]);
+  return ['/*', ...lines, ...cache, ''].join('\n');
 }
