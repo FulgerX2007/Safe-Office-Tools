@@ -3,20 +3,35 @@
 # ---- build: the same `npm ci && npm run build` as CI ----
 # Runs on the builder's own platform: the output is static files, the same for
 # every target, so a multi-arch image needs no emulated Node build.
-FROM --platform=$BUILDPLATFORM node:22-alpine AS build
+FROM --platform=$BUILDPLATFORM node:22-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS build
 # git: the build stamps `git describe` into the app (see vite-plugins/build-info.ts).
 RUN apk add --no-cache git
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
-RUN git config --global --add safe.directory /app \
- && npm run build \
- && node scripts/nginx-conf.mjs /app/nginx.conf
+RUN git config --global --add safe.directory /app && npm run build
 
-# ---- runtime: static files only, served by an unprivileged nginx ----
-FROM nginxinc/nginx-unprivileged:1.29-alpine
-COPY --from=build /app/nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=build /app/dist /usr/share/nginx/html
+# ---- server: the Go binary with dist/ embedded (server/embed.go) ----
+# Cross-compiled on the builder's platform as well: no QEMU for arm64.
+FROM --platform=$BUILDPLATFORM golang:1.27-alpine@sha256:cf2fc05a29c7c40e7e14c6528ed5ca016d2b82daa1104c8004d9679589c7ed4d AS server
+ARG TARGETOS TARGETARCH
+WORKDIR /src
+COPY server/ ./
+RUN rm -rf site
+COPY --from=build /app/dist ./site
+# Reproducible: no paths, no VCS stamp, no build id. Standard library only,
+# so nothing is downloaded.
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
+    go build -trimpath -buildvcs=false -ldflags='-s -w -buildid=' -o /out/safe-office-tools .
+
+# ---- runtime: one static binary, nothing else ----
+# No shell, no libc, no package manager. The server writes nothing to disk, so
+# the container runs on a read-only root without any tmpfs.
+FROM scratch
+COPY --from=server /out/safe-office-tools /safe-office-tools
+USER 65532:65532
 EXPOSE 8080
-HEALTHCHECK --interval=30s --timeout=3s --retries=3 CMD wget -q -O /dev/null http://127.0.0.1:8080/ || exit 1
+HEALTHCHECK --interval=30s --timeout=3s --retries=3 CMD ["/safe-office-tools", "healthcheck"]
+ENTRYPOINT ["/safe-office-tools"]
+CMD ["serve"]
