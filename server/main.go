@@ -142,7 +142,8 @@ func cmdHealthcheck(args []string, stderr io.Writer) int {
 	if err := fl.Parse(args); err != nil {
 		return 2
 	}
-	client := &http.Client{Timeout: 3 * time.Second}
+	// One request, no idle connection left behind on the server.
+	client := &http.Client{Timeout: 3 * time.Second, Transport: &http.Transport{DisableKeepAlives: true}}
 	resp, err := client.Get(*url)
 	if err != nil {
 		fmt.Fprintf(stderr, "unhealthy: %v\n", err)
