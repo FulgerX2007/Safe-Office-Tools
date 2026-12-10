@@ -5,7 +5,7 @@
 
 ```
 Браузер ──HTTPS 443──▶ обратный прокси (Nginx Proxy Manager, Traefik, Caddy…)
-                          └──HTTP──▶ 127.0.0.1:18080 ──▶ контейнер safe-office-tools (nginx, только чтение)
+                          └──HTTP──▶ 127.0.0.1:18080 ──▶ контейнер safe-office-tools (Go-сервер, только чтение)
 ```
 
 Для Synology без Portainer есть отдельная инструкция: [synology.md](synology.md).
@@ -110,6 +110,7 @@ curl -sI https://tools.example.com/ | grep -iE 'content-security-policy|x-conten
 После обновления проверьте внизу сайта, что «Версия» показывает новый коммит.
 
 Если обновляться нужно только осознанно, задайте `IMAGE_TAG` с номером релиза (`0.1.0`) или `sha-<коммит>` и меняйте его сами.
+Старые образы `sha-<коммит>`, собранные до перехода на Go-сервер, работали на nginx и без tmpfs на `/tmp` не запустятся: берите образ не старше этого перехода.
 
 ## Тот ли это код?
 
@@ -117,7 +118,7 @@ curl -sI https://tools.example.com/ | grep -iE 'content-security-policy|x-conten
 
 ```bash
 # на Docker-хосте
-docker run --rm --entrypoint cat ghcr.io/fulgerx2007/safe-office-tools:latest /usr/share/nginx/html/SHA256SUMS > image.sums
+docker run --rm ghcr.io/fulgerx2007/safe-office-tools:latest sums > image.sums
 
 # на любом компьютере, из того же коммита (он показан внизу сайта: «Версия: 0.1.0 · <коммит>»)
 git checkout <коммит> && npm ci && npm run build
@@ -127,5 +128,6 @@ diff dist/SHA256SUMS image.sums   # пусто = байт в байт тот ж�
 ## Безопасность контейнера
 
 - Файловая система только для чтения, все Linux capabilities сброшены, `no-new-privileges`.
-- nginx работает от непривилегированного пользователя.
+- В образе только один статический бинарник (`FROM scratch`): нет shell и пакетов. Он работает от непривилегированного пользователя и ничего не пишет на диск, поэтому tmpfs не нужен.
+- При старте сервер сверяет вшитые файлы с `SHA256SUMS` и не запустится, если что-то не совпадает.
 - По умолчанию контейнер слушает только `127.0.0.1` — снаружи до него можно дойти только через HTTPS-прокси.

@@ -185,7 +185,7 @@ Docker build
 ### Task 5: Dockerfile на scratch и compose без tmpfs
 
 **Files:**
-- Modify: `Dockerfile`, `.dockerignore`, `compose.yaml`, `deploy/synology/compose.yaml`
+- Modify: `Dockerfile`, `.dockerignore`, `compose.yaml`, `deploy/synology/compose.yaml`, `deploy/portainer/compose.yaml`
 
 - [x] стадии `node` → `go` (кросс-компиляция по `TARGETOS/TARGETARCH`) → `scratch`; `HEALTHCHECK ["/safe-office-tools","healthcheck"]`; `ENTRYPOINT ["/safe-office-tools"]`; `USER 65532:65532`
 - [x] `golang:1.27-alpine` и `node:22-alpine` закреплены по digest
@@ -193,7 +193,7 @@ Docker build
 - [x] локально: `docker build`, `docker run --read-only --cap-drop ALL` без tmpfs стартует и становится healthy; размер образа записать в план
 - [x] run tests — must pass before task 6
 
-⚠️ PR про tmpfs для Portainer решено пока не пушить, поэтому `deploy/portainer/` в репозитории нет: менять было нечего.
+➕ Пока шла работа, в `main` влился гайд по Portainer (PR #10). После слияния `main` из `deploy/portainer/compose.yaml` тоже убран tmpfs, а `docs/deploy/portainer.md` обновлён. В гайд добавлено предупреждение: старые образы `sha-<коммит>` на nginx без tmpfs не запустятся.
 ➕ Результат: бинарник 11.9 МБ, образ ~12 МБ (вместо ~50), готов отвечать через ~0.4 с после старта (сверка хэшей и gzip всех 210 файлов), ~22 МБ памяти. Две сборки дают один SHA-256 бинарника, arm64 собирается кросс-компиляцией. Docker Hub ограничивал запросы из песочницы, поэтому node-стадия проверена отдельно, а образ собран из готового `dist/`.
 ➕ Embed требует каталог `server/site/`. Чтобы `go test` работал без сборки сайта, добавлен тег `nosite` (`embed_none.go`); CI гоняет тесты в обоих вариантах.
 
@@ -228,7 +228,7 @@ Docker build
 
 ### Task 8: [Final] Update documentation
 - [x] README: раздел «Свой сервер (Docker)» — Go-сервер, scratch, без tmpfs; проверка хэшей через `docker run --rm IMAGE sums`
-- [x] `docs/deploy/synology.md`: схема (nginx → Go-сервер), команда сверки, «Безопасность контейнера». Гайд Portainer пока не в репозитории (лежит в файлах проекта), его нужно поправить при добавлении
+- [x] `docs/deploy/synology.md`: схема (nginx → Go-сервер), команда сверки, «Безопасность контейнера». `docs/deploy/portainer.md` — то же самое
 - [x] CLAUDE.md: команды (`go test`, `npm run server`), раскладка `server/`, `security/csp.ts` питает `_headers` → Go-сервер; правило «таблица MIME явная, новый тип файла в `dist/` = строка в `mime.go`»
 - [x] переместить план в `docs/plans/completed/`
 
