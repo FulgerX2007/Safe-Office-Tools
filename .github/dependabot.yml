@@ -6,3 +6,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # Node: LTS lines only (even majors). Odd majors are never LTS. A move to
+      # the next LTS also changes .nvmrc and package.json `engines`, so it is
+      # done by hand, not by Dependabot.
+      - dependency-name: node
+        update-types: ['version-update:semver-major']

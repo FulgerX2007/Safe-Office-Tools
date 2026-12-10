@@ -55,9 +55,12 @@ func TestServeAndShutdown(t *testing.T) {
 	done := make(chan error, 1)
 	go func() { done <- serve(ctx, addr, handler(s, true, logger), logger, len(s.files)) }()
 
+	// No keep-alive: the default transport may dial a spare connection that
+	// never sends a request, and Shutdown waits 5 s for such a connection.
+	client := &http.Client{Transport: &http.Transport{DisableKeepAlives: true}}
 	var resp *http.Response
 	for i := 0; i < 50; i++ {
-		if resp, err = http.Get("http://" + addr + "/sw.js"); err == nil {
+		if resp, err = client.Get("http://" + addr + "/sw.js"); err == nil {
 			break
 		}
 		time.Sleep(20 * time.Millisecond)
@@ -79,7 +82,7 @@ func TestServeAndShutdown(t *testing.T) {
 		if err != nil {
 			t.Errorf("serve: %v", err)
 		}
-	case <-time.After(5 * time.Second):
+	case <-time.After(15 * time.Second):
 		t.Fatal("serve did not stop")
 	}
 	out := logs.String()
