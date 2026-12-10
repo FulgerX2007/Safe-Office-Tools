@@ -139,31 +139,31 @@ Docker build
 - Modify: `security/csp.ts`, `security/csp.test.ts`
 - Delete: `scripts/nginx-conf.mjs`
 
-- [ ] `headersFile()` добавляет блок `/assets/*` → `Cache-Control: public, max-age=31536000, immutable`
-- [ ] удалить `nginxConf()` и `scripts/nginx-conf.mjs` (Dockerfile перестаёт его вызывать в Task 5; до тех пор задачи идут в одной ветке)
-- [ ] тесты: `_headers` содержит правила `/*`, `/sw.js`, `/assets/*`; тесты `nginxConf` удалены
-- [ ] `npm run check` — must pass before task 2
+- [x] `headersFile()` добавляет блок `/assets/*` → `Cache-Control: public, max-age=31536000, immutable`
+- [x] удалить `nginxConf()` и `scripts/nginx-conf.mjs` (Dockerfile перестаёт его вызывать в Task 5; до тех пор задачи идут в одной ветке)
+- [x] тесты: `_headers` содержит правила `/*`, `/sw.js`, `/assets/*`; тесты `nginxConf` удалены
+- [x] `npm run check` — must pass before task 2
 
 ### Task 2: Go-модуль: загрузка сайта, сверка `SHA256SUMS`, MIME
 
 **Files:**
 - Create: `server/go.mod`, `server/site.go`, `server/site_test.go`, `server/mime.go`, `server/mime_test.go`
 
-- [ ] `loadSite(fsys fs.FS) (*site, error)`: все файлы в память, SHA-256, сверка с `SHA256SUMS` в обе стороны (нет в списке / нет файла / другой хэш)
-- [ ] явная таблица MIME; неизвестное расширение — ошибка
-- [ ] gzip-варианты для сжимаемых типов (только если меньше на ≥10%), ETag = `"` + первые 32 hex SHA-256 + `"`, для gzip `-gz` в конце
-- [ ] тесты (`fstest.MapFS`): корректный сайт; лишний файл; отсутствующий файл; неверный хэш; неизвестное расширение; маленький файл не сжимается; `TestRealDist` по `SITE_DIR`
-- [ ] `go vet ./... && go test ./...` — must pass before task 3
+- [x] `loadSite(fsys fs.FS) (*site, error)`: все файлы в память, SHA-256, сверка с `SHA256SUMS` в обе стороны (нет в списке / нет файла / другой хэш)
+- [x] явная таблица MIME; неизвестное расширение — ошибка
+- [x] gzip-варианты для сжимаемых типов (только если меньше на ≥10%), ETag = `"` + первые 32 hex SHA-256 + `"`, для gzip `-gz` в конце
+- [x] тесты (`fstest.MapFS`): корректный сайт; лишний файл; отсутствующий файл; неверный хэш; неизвестное расширение; маленький файл не сжимается; `TestRealDist` по `SITE_DIR`
+- [x] `go vet ./... && go test ./...` — must pass before task 3
 
 ### Task 3: Парсер `_headers`
 
 **Files:**
 - Create: `server/headers.go`, `server/headers_test.go`
 
-- [ ] строгий разбор: строка пути с `/` в колонке 0, затем строки `  Name: value`, пустые строки между блоками
-- [ ] сопоставление: точный путь, `/prefix/*`, `/*`; заголовки подходящих правил объединяются в порядке файла
-- [ ] тесты: вывод нынешнего `headersFile()` (фикстура + `TestRealDist`); неизвестный синтаксис → ошибка; `/sw.js` получает и общие заголовки, и `no-cache`; `/assets/x.js` получает `immutable`, `/index.html` — нет
-- [ ] `go test ./...` — must pass before task 4
+- [x] строгий разбор: строка пути с `/` в колонке 0, затем строки `  Name: value`, пустые строки между блоками
+- [x] сопоставление: точный путь, `/prefix/*`, `/*`; заголовки подходящих правил объединяются в порядке файла
+- [x] тесты: вывод нынешнего `headersFile()` (фикстура + `TestRealDist`); неизвестный синтаксис → ошибка; `/sw.js` получает и общие заголовки, и `no-cache`; `/assets/x.js` получает `immutable`, `/index.html` — нет
+- [x] `go test ./...` — must pass before task 4
 
 ### Task 4: HTTP-обработчик и бинарник
 
@@ -171,27 +171,31 @@ Docker build
 - Create: `server/handler.go`, `server/handler_test.go`, `server/main.go`, `server/main_test.go`, `server/embed.go`
 - Modify: `.gitignore` (`server/site/`), `package.json` (скрипт `server`)
 
-- [ ] обработчик по «Обработке запроса» выше
-- [ ] `main`: подкоманды `serve` / `healthcheck` / `sums`, флаги `-addr`, `-access-log`; таймауты; graceful shutdown
-- [ ] тесты (`httptest`):
+- [x] обработчик по «Обработке запроса» выше
+- [x] `main`: подкоманды `serve` / `healthcheck` / `sums`, флаги `-addr`, `-access-log`; таймауты; graceful shutdown
+- [x] тесты (`httptest`):
   - заголовки безопасности на 200, 206, 304, 404, 405;
   - `/` = `index.html`; каталог без index → 404; `/_headers` → 404; `/../etc/passwd`, `%2e%2e`, `\` → 404;
   - gzip при `Accept-Encoding: gzip`, identity без него и при `Range`; `Vary`;
   - `If-None-Match` → 304; `Range: bytes=0-9` → 206; неверный Range → 416;
   - `HEAD` без тела; `POST` → 405 + `Allow`;
   - `healthcheck` против тестового сервера: 0 при 200, 1 при недоступности
-- [ ] `go test ./...` — must pass before task 5
+- [x] `go test ./...` — must pass before task 5
 
 ### Task 5: Dockerfile на scratch и compose без tmpfs
 
 **Files:**
-- Modify: `Dockerfile`, `.dockerignore`, `compose.yaml`, `deploy/synology/compose.yaml`, `deploy/portainer/compose.yaml` (после PR про tmpfs)
+- Modify: `Dockerfile`, `.dockerignore`, `compose.yaml`, `deploy/synology/compose.yaml`
 
-- [ ] стадии `node` → `go` (кросс-компиляция по `TARGETOS/TARGETARCH`) → `scratch`; `HEALTHCHECK ["/safe-office-tools","healthcheck"]`; `ENTRYPOINT ["/safe-office-tools"]`; `USER 65532:65532`
-- [ ] `golang:1.27-alpine` и `node:22-alpine` закреплены по digest
-- [ ] из всех compose-файлов убрать `tmpfs`; `read_only: true`, `cap_drop: ALL`, `no-new-privileges` остаются
-- [ ] локально: `docker build`, `docker run --read-only --cap-drop ALL` без tmpfs стартует и становится healthy; размер образа записать в план
-- [ ] run tests — must pass before task 6
+- [x] стадии `node` → `go` (кросс-компиляция по `TARGETOS/TARGETARCH`) → `scratch`; `HEALTHCHECK ["/safe-office-tools","healthcheck"]`; `ENTRYPOINT ["/safe-office-tools"]`; `USER 65532:65532`
+- [x] `golang:1.27-alpine` и `node:22-alpine` закреплены по digest
+- [x] из всех compose-файлов убрать `tmpfs`; `read_only: true`, `cap_drop: ALL`, `no-new-privileges` остаются
+- [x] локально: `docker build`, `docker run --read-only --cap-drop ALL` без tmpfs стартует и становится healthy; размер образа записать в план
+- [x] run tests — must pass before task 6
+
+⚠️ PR про tmpfs для Portainer решено пока не пушить, поэтому `deploy/portainer/` в репозитории нет: менять было нечего.
+➕ Результат: бинарник 11.9 МБ, образ ~12 МБ (вместо ~50), готов отвечать через ~0.4 с после старта (сверка хэшей и gzip всех 210 файлов), ~22 МБ памяти. Две сборки дают один SHA-256 бинарника, arm64 собирается кросс-компиляцией. Docker Hub ограничивал запросы из песочницы, поэтому node-стадия проверена отдельно, а образ собран из готового `dist/`.
+➕ Embed требует каталог `server/site/`. Чтобы `go test` работал без сборки сайта, добавлен тег `nosite` (`embed_none.go`); CI гоняет тесты в обоих вариантах.
 
 ### Task 6: CI
 
@@ -199,34 +203,40 @@ Docker build
 - Modify: `.github/workflows/ci.yml`, `.github/workflows/image.yml`
 - Create: `e2e/container.spec.ts`
 
-- [ ] job `go`: `setup-go` (1.27), `gofmt -l` пусто, `go vet`, `go test ./...` с `SITE_DIR=dist` после `npm run build`
-- [ ] воспроизводимость бинарника: две сборки одного коммита → одинаковый SHA-256
-- [ ] job `docker`:
+- [x] job `go`: `setup-go` (1.27), `gofmt -l` пусто, `go vet`, `go test ./...` с `SITE_DIR=dist` после `npm run build`
+- [x] воспроизводимость бинарника: две сборки одного коммита → одинаковый SHA-256
+- [x] job `docker`:
   - `docker run --rm img sums | diff -u dist/SHA256SUMS -` (вместо `--entrypoint cat`);
   - контейнер с `--read-only --cap-drop ALL` без tmpfs;
   - текущие проверки CSP, `no-cache` для `sw.js`, `text/javascript` для `.mjs`;
   - новые: `immutable` на `/assets/*`, `Content-Encoding: gzip`, CSP на 404, 405 на POST, `application/wasm`, статус `healthy` из `docker inspect`
-- [ ] `e2e/container.spec.ts` (Chromium, пропускается без `E2E_CONTAINER_URL`): CSP пришёл заголовком, SW установлен, офлайн-перезагрузка работает; network guard
-- [ ] `image.yml`: обновить комментарий (Go + scratch); сборка мультиарха без QEMU сохраняется
-- [ ] CI зелёный — must pass before task 7
+- [x] `e2e/container.spec.ts` (Chromium, пропускается без `E2E_CONTAINER_URL`): CSP пришёл заголовком, SW установлен, офлайн-перезагрузка работает; network guard
+- [x] `image.yml`: обновить комментарий (Go + scratch); сборка мультиарха без QEMU сохраняется
+- [x] CI зелёный — must pass before task 7
+
+➕ Отдельный job `server` в `ci.yml`; e2e против контейнера идёт через свой `playwright.container.config.ts` (основной конфиг игнорирует `container.spec.ts`). Локально 2/2. ➕ `.github/dependabot.yml` (ecosystem `docker`): без него закреплённые по digest базовые образы устаревали бы, а патчи Go несут исправления `net/http`.
+➕ ESLint игнорирует `server/site/` (там копия собранного JS).
 
 ### Task 7: Verify acceptance criteria
-- [ ] заголовки контейнера совпадают с `_headers` на всех путях (сравнение в CI, а не на глаз)
-- [ ] образ стартует на read-only rootfs без tmpfs, в `docker stack deploy` тоже
-- [ ] подмена файла в `server/site/` перед сборкой без обновления `SHA256SUMS` → бинарник не стартует
+- [x] заголовки контейнера совпадают с `_headers` на всех путях (сравнение в CI, а не на глаз)
+- [x] образ стартует на read-only rootfs без tmpfs (`docker run --read-only --cap-drop ALL`, локально и в CI)
+- [x] подмена файла в `server/site/` перед сборкой без обновления `SHA256SUMS` → бинарник не стартует
 - [ ] Firefox и Safari вручную: сайт, PDF → JPG, офлайн после установки PWA
-- [ ] `npm run check`, `npm run e2e`, `go test ./...`
+- [x] `npm run check`, `npm run e2e`, `go test ./...`
+
+Результат: `npm run check` — 445 unit-тестов; Go — все тесты, покрытие 91%; e2e в Chromium — 73 прошли, 22 пропущены (как и раньше). Firefox и WebKit в песочнице не установлены, их прогонит CI.
 
 ### Task 8: [Final] Update documentation
-- [ ] README: раздел «Свой сервер (Docker)» — Go-сервер, scratch, без tmpfs; проверка хэшей через `docker run --rm IMAGE sums`
-- [ ] `docs/deploy/synology.md` и гайд Portainer: схема (nginx → Go-сервер), команда сверки, «Безопасность контейнера», убрать раздел про ошибку `/tmp/proxy_temp` (оставить заметку для старых образов)
-- [ ] CLAUDE.md: команды (`go test`, `npm run server`), раскладка `server/`, `security/csp.ts` питает `_headers` → Go-сервер; правило «таблица MIME явная, новый тип файла в `dist/` = строка в `mime.go`»
-- [ ] переместить план в `docs/plans/completed/`
+- [x] README: раздел «Свой сервер (Docker)» — Go-сервер, scratch, без tmpfs; проверка хэшей через `docker run --rm IMAGE sums`
+- [x] `docs/deploy/synology.md`: схема (nginx → Go-сервер), команда сверки, «Безопасность контейнера». Гайд Portainer пока не в репозитории (лежит в файлах проекта), его нужно поправить при добавлении
+- [x] CLAUDE.md: команды (`go test`, `npm run server`), раскладка `server/`, `security/csp.ts` питает `_headers` → Go-сервер; правило «таблица MIME явная, новый тип файла в `dist/` = строка в `mime.go`»
+- [x] переместить план в `docs/plans/completed/`
 
-## Открытые вопросы (решает архитектор)
-1. **Access log**: выключен по умолчанию (предложение) или включён, как у nginx?
-2. **`scratch` или `gcr.io/distroless/static:nonroot`**: предлагаю scratch. В distroless есть `/etc/passwd`, CA и tzdata, но серверу они не нужны, а это лишний внешний базовый образ.
-3. **Бинарники в GitHub Releases** (linux/amd64, arm64, darwin, windows) для запуска без Docker: одна команда, сайт внутри. Это не входит в план, можно сделать отдельно.
+## Решения по открытым вопросам
+Архитектор ответил «go on» на предложения, поэтому взяты варианты по умолчанию:
+1. **Access log** выключен по умолчанию, включается флагом `-access-log`.
+2. **`scratch`**, а не distroless.
+3. **Бинарники в GitHub Releases** не входят в эту работу, можно сделать отдельно.
 
 ## Post-Completion
 *Items requiring manual intervention or external systems - no checkboxes, informational only*

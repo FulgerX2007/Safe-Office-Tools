@@ -11,7 +11,9 @@ npm run coverage   # vitest with 80% thresholds for src/core + src/tools
 npm run e2e        # builds dist-e2e, then Playwright in Chromium, Firefox and WebKit against `vite preview` (real headers)
 npm run build      # dist/ + _headers + SHA256SUMS
 node scripts/make-fixtures.mjs   # regenerate e2e/fixtures/*.pdf (needs qpdf, python3 + Pillow)
-docker compose up -d --build     # self-hosted nginx on :8080, config generated from security/csp.ts
+npm run server                   # build + the Go server on :8080 with an access log (Go 1.27)
+(cd server && go test -tags nosite ./...)   # Go server tests without a site; CI also runs them with dist/ in server/site/
+docker compose up -d --build     # self-hosted Go server (FROM scratch) on :8080
 # The image is published to ghcr.io/fulgerx2007/safe-office-tools by .github/workflows/image.yml (amd64 + arm64);
 # deploy/synology/compose.yaml + docs/deploy/synology.md use it on a Synology NAS.
 ```
@@ -52,7 +54,12 @@ docker compose up -d --build     # self-hosted nginx on :8080, config generated 
 - `src/core/pdf-load.ts`: `loadPdfDocument` / `PdfLoadError` for every pdf-lib tool (encrypted, broken, not a PDF).
 - `src/ui/file-list.ts`: the ordered file list (↑ ↓ ×, sort by name, picker, drop zone) shared by JPG → PDF and merge PDF.
 - `src/core/filenames.ts`: `safeBaseName()` for download names. `src/core/pdf-signature.ts`: `%PDF` check.
-- `security/csp.ts`: the single source of truth for CSP and the other security headers. It feeds `_headers`, `vite preview` and the nginx config of the Docker image (`scripts/nginx-conf.mjs`).
+- `security/csp.ts`: the single source of truth for CSP, the other security headers and the cache rules (`CACHE_RULES`). It feeds `vite preview` and `dist/_headers`, which Cloudflare Pages / Netlify and the Go server read.
+- `server/`: the Docker image's server, its own Go module (stdlib only):
+  - `site.go`: loads the embedded `dist/` (copied to `server/site/`, not in git), checks every file against `SHA256SUMS`, prepares ETags and gzip
+  - `headers.go`: strict parser of the `_headers` subset that `headersFile()` writes
+  - `handler.go`, `mime.go` (explicit MIME table), `main.go` (`serve`, `healthcheck`, `sums`)
+  - `embed.go` / `embed_none.go`: build tag `nosite` builds and tests without a site
 - `vite-plugins/`: build plugins:
   - `csp.ts`: `<meta>` + `_headers`
   - `pdfjs-assets.ts`: copies cMaps, fonts, wasm and iccs
@@ -80,7 +87,8 @@ docker compose up -d --build     # self-hosted nginx on :8080, config generated 
 - `doc.save()` regenerates form field appearances unless `updateFieldAppearances: false`: pass it whenever the input is a user's document.
 - pdf-lib stamps its own Producer on `create()`/`load()`/`save()`: always pass `updateMetadata: false` and set the metadata yourself. Never put user file names into PDF metadata.
 - pdf.js + WebKit: WebCodecs `ImageDecoder` gives blank JPEG images, so `decoderOptions()` (`pdf-to-jpg/pdfjs.ts`) turns it off on WebKit (Safari, every iOS browser). Keep it when upgrading pdf.js unless the "JPEG images inside a PDF are drawn" e2e passes in WebKit without it.
-- Pin exact dependency versions. `pdfjs-dist` upgrades need a full e2e run: resource paths and the wasm fallback behaviour change between majors.
+- The Go server writes nothing to disk (read-only root, no tmpfs) and keeps the standard library only. A new file type in `dist/` needs a line in `server/mime.go`, or the server refuses to start. A new header or cache rule goes into `security/csp.ts`, never into Go. `e2e/container.spec.ts` runs against the image (`playwright.container.config.ts`).
+- Pin exact dependency versions. The Dockerfile pins base images by digest (Dependabot updates them). `pdfjs-dist` upgrades need a full e2e run: resource paths and the wasm fallback behaviour change between majors.
 - UI text exists in three languages: Russian, Romanian and English. Never hard-code UI text.
   - Add every new text to `src/i18n/ru.ts` (the reference), `ro.ts` and `en.ts`, and read it with `t()`.
   - Plurals go through `count()` (Intl.PluralRules); Romanian needs `de` from 20 on ("20 de pagini").
