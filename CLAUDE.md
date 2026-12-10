@@ -13,7 +13,8 @@ npm run build      # dist/ + _headers + SHA256SUMS
 node scripts/make-fixtures.mjs   # regenerate e2e/fixtures/*.pdf (needs qpdf, python3 + Pillow)
 docker compose up -d --build     # self-hosted nginx on :8080, config generated from security/csp.ts
 # The image is published to ghcr.io/fulgerx2007/safe-office-tools by .github/workflows/image.yml (amd64 + arm64);
-# deploy/synology/compose.yaml + docs/deploy/synology.md use it on a Synology NAS.
+# deploy/synology/compose.yaml + docs/deploy/synology.md use it on a Synology NAS;
+# deploy/portainer/compose.yaml + docs/deploy/portainer.md as a Portainer stack.
 ```
 
 ## Layout
