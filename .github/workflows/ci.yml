@@ -45,6 +45,41 @@ jobs:
           path: dist
           if-no-files-found: error
 
+  server:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+          cache: false # no module dependencies
+      - name: gofmt
+        run: test -z "$(gofmt -l . | tee /dev/stderr)"
+      - name: Unit tests without a site (-tags nosite)
+        run: go vet -tags nosite ./... && go test -tags nosite ./...
+      - name: Build the site and embed it
+        working-directory: .
+        run: npm ci && npm run build && cp -R dist server/site
+      - name: Tests against the real build
+        run: go vet ./... && go test -cover ./...
+      - name: Reproducible binary (two builds)
+        run: |
+          build() { CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags='-s -w -buildid=' -o "$1" .; }
+          build "$RUNNER_TEMP/a"
+          go clean -cache
+          build "$RUNNER_TEMP/b"
+          sha256sum "$RUNNER_TEMP/a" "$RUNNER_TEMP/b"
+          cmp "$RUNNER_TEMP/a" "$RUNNER_TEMP/b"
+
   docker:
     runs-on: ubuntu-latest
     steps:
@@ -58,13 +93,34 @@ jobs:
       - run: npm ci && npm run build
       - run: docker build -t safe-office-tools:ci .
       - name: Image serves the same bytes as a host build
-        run: docker run --rm --entrypoint cat safe-office-tools:ci /usr/share/nginx/html/SHA256SUMS | diff -u dist/SHA256SUMS -
-      - name: Image sends the security headers
+        run: docker run --rm safe-office-tools:ci sums | diff -u dist/SHA256SUMS -
+      - name: Image runs on a read-only root without tmpfs and sends the security headers
         run: |
-          docker run -d --name web -p 8080:8080 safe-office-tools:ci
+          docker run -d --name web --read-only --cap-drop ALL --security-opt no-new-privileges:true -p 8080:8080 safe-office-tools:ci
           for i in $(seq 1 20); do curl -fsS -o /dev/null http://localhost:8080/ && break; sleep 1; done
           curl -fsS -D - -o /dev/null http://localhost:8080/ | tee headers.txt
           grep -qi "^content-security-policy: .*connect-src 'self'" headers.txt
+          grep -qi '^cross-origin-opener-policy: same-origin' headers.txt
           curl -fsS -D - -o /dev/null http://localhost:8080/sw.js | grep -qi '^cache-control: no-cache'
           worker=$(cd dist/assets && ls pdf.worker*.mjs)
-          curl -fsS -D - -o /dev/null "http://localhost:8080/assets/$worker" | grep -qi '^content-type: text/javascript'
+          curl -fsS -D - -o /dev/null -H 'Accept-Encoding: gzip' "http://localhost:8080/assets/$worker" | tee worker.txt
+          grep -qi '^content-type: text/javascript' worker.txt
+          grep -qi '^content-encoding: gzip' worker.txt
+          grep -qi '^cache-control: .*immutable' worker.txt
+          wasm=$(cd dist && ls pdfjs/wasm/*.wasm | head -1)
+          curl -fsS -D - -o /dev/null "http://localhost:8080/$wasm" | grep -qi '^content-type: application/wasm'
+          curl -sS -D - -o /dev/null http://localhost:8080/missing | tee missing.txt
+          grep -q '^HTTP/1.1 404' missing.txt
+          grep -qi '^content-security-policy:' missing.txt
+          test "$(curl -sS -o /dev/null -w '%{http_code}' http://localhost:8080/_headers)" = 404
+          test "$(curl -sS -o /dev/null -w '%{http_code}' -X POST http://localhost:8080/)" = 405
+      - name: Container becomes healthy
+        run: |
+          for i in $(seq 1 30); do
+            status=$(docker inspect --format '{{.State.Health.Status}}' web)
+            echo "health: $status"; [ "$status" = healthy ] && exit 0; sleep 2
+          done
+          docker logs web; exit 1
+      - run: npx playwright install --with-deps chromium
+      - name: e2e against the container (headers, MIME, offline)
+        run: E2E_CONTAINER_URL=http://localhost:8080/ npx playwright test -c playwright.container.config.ts --trace off
