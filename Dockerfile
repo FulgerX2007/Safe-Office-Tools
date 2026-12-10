@@ -3,7 +3,7 @@
 # ---- build: the same `npm ci && npm run build` as CI ----
 # Runs on the builder's own platform: the output is static files, the same for
 # every target, so a multi-arch image needs no emulated Node build.
-FROM --platform=$BUILDPLATFORM node:22-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS build
+FROM --platform=$BUILDPLATFORM node:25-alpine@sha256:bdf2cca6fe3dabd014ea60163eca3f0f7015fbd5c7ee1b0e9ccb4ced6eb02ef4 AS build
 # git: the build stamps `git describe` into the app (see vite-plugins/build-info.ts).
 RUN apk add --no-cache git
 WORKDIR /app
