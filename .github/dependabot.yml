@@ -1,0 +1,8 @@
+# Keeps the digest-pinned base images of the Dockerfile (Node, Go) current:
+# Go patch releases carry net/http security fixes for the server.
+version: 2
+updates:
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly

@@ -16,6 +16,8 @@ const preview = (port: number) => `npx vite preview --mode e2e --outDir dist-e2e
 export default defineConfig({
   testDir: './e2e',
   testMatch: '**/*.spec.ts',
+  // Needs the Docker image: playwright.container.config.ts.
+  testIgnore: 'container.spec.ts',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,

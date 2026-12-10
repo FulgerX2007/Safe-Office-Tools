@@ -2,10 +2,11 @@
 
 Сайт работает в контейнере на вашем NAS и открывается из интернета по HTTPS через обратный прокси DSM.
 Контейнер только раздаёт статические файлы: документы пользователей на него не попадают — вся обработка идёт в браузере.
+Если на NAS установлен Portainer, можно поставить сайт через него: [portainer.md](portainer.md).
 
 ```
 Браузер ──HTTPS 443──▶ DSM: обратный прокси (сертификат Let's Encrypt)
-                          └──HTTP──▶ 127.0.0.1:18080 ──▶ контейнер safe-office-tools (nginx, только чтение)
+                          └──HTTP──▶ 127.0.0.1:18080 ──▶ контейнер safe-office-tools (Go-сервер, только чтение)
 ```
 
 ## Что нужно
@@ -94,7 +95,7 @@ sudo docker compose pull && sudo docker compose up -d
 
 ```bash
 # на NAS
-sudo docker run --rm --entrypoint cat ghcr.io/fulgerx2007/safe-office-tools:latest /usr/share/nginx/html/SHA256SUMS > image.sums
+sudo docker run --rm ghcr.io/fulgerx2007/safe-office-tools:latest sums > image.sums
 
 # на любом компьютере, из того же коммита (он показан внизу сайта: «Версия: 0.1.0 · <коммит>»)
 git checkout <коммит> && npm ci && npm run build
@@ -104,5 +105,6 @@ diff dist/SHA256SUMS image.sums   # пусто = байт в байт тот ж�
 ## Безопасность контейнера
 
 - Файловая система только для чтения, все Linux capabilities сброшены, `no-new-privileges`.
-- nginx работает от непривилегированного пользователя.
+- В образе только один статический бинарник (`FROM scratch`): нет shell и пакетов. Он работает от непривилегированного пользователя и ничего не пишет на диск, поэтому tmpfs не нужен.
+- При старте сервер сверяет вшитые файлы с `SHA256SUMS` и не запустится, если что-то не совпадает.
 - Контейнер слушает только `127.0.0.1` — снаружи до него можно дойти только через HTTPS-прокси DSM.

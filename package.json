@@ -19,7 +19,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "check": "npm run typecheck && npm run lint && npm run test",
-    "e2e": "npm run build:e2e && playwright test --trace off"
+    "e2e": "npm run build:e2e && playwright test --trace off",
+    "server": "npm run build && rm -rf server/site && cp -R dist server/site && cd server && go run . -access-log"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

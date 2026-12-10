@@ -6,9 +6,8 @@ services:
     image: safe-office-tools:local
     ports:
       - "${PORT:-8080}:8080"
+    # The server writes nothing to disk: a read-only root without any tmpfs.
     read_only: true
-    tmpfs:
-      - /tmp
     cap_drop:
       - ALL
     security_opt:

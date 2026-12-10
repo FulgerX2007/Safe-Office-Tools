@@ -37,7 +37,7 @@
 
 Честные оговорки:
 
-- **CSP должен приходить заголовком.** `<meta>`-копия в `index.html` — лишь дополнительная защита: она не действует на воркеры и не поддерживает `frame-ancestors`. Хостинг обязан отдавать заголовки из `dist/_headers` (Cloudflare Pages и Netlify читают этот файл; для другого сервера возьмите значения из `security/csp.ts`).
+- **CSP должен приходить заголовком.** `<meta>`-копия в `index.html` — лишь дополнительная защита: она не действует на воркеры и не поддерживает `frame-ancestors`. Хостинг обязан отдавать заголовки из `dist/_headers` (его читают Cloudflare Pages, Netlify и Go-сервер Docker-образа; для другого сервера возьмите значения из `security/csp.ts`).
 - `'wasm-unsafe-eval'` в `script-src` нужен декодерам pdf.js (JPEG 2000, ICC). Он разрешает компиляцию WebAssembly, но не `eval` JavaScript.
 - Счётчик «Запросы на другие хосты» внизу страницы — подсказка, а не гарантия: заблокированные CSP запросы и запросы воркеров в него не попадают.
 - Воркер pdf.js загружается через `new Worker()`, где SRI не поддерживается; его целостность подтверждает `SHA256SUMS`.
@@ -63,6 +63,7 @@ diff dist/SHA256SUMS <SHA256SUMS из релиза>   # главная пров�
 
 Готовый образ (Intel/AMD и ARM) публикуется в `ghcr.io/fulgerx2007/safe-office-tools` при каждом изменении `main`.
 Пошаговая установка на Synology с HTTPS: [docs/deploy/synology.md](docs/deploy/synology.md).
+Стек в Portainer (любой Docker-хост): [docs/deploy/portainer.md](docs/deploy/portainer.md).
 
 Собрать и запустить локально:
 
@@ -70,19 +71,22 @@ diff dist/SHA256SUMS <SHA256SUMS из релиза>   # главная пров�
 docker compose up -d --build     # http://localhost:8080 (порт: PORT=9000 docker compose up -d)
 ```
 
-Образ собирает проект так же, как CI (`npm ci && npm run build`), и отдаёт `dist/` через непривилегированный nginx.
-Конфиг nginx генерируется из `security/csp.ts` (`scripts/nginx-conf.mjs`), поэтому заголовки те же, что в `_headers`.
+Образ собирает проект так же, как CI (`npm ci && npm run build`), и вшивает `dist/` в один статический Go-бинарник (`server/`, только стандартная библиотека).
+Образ собран `FROM scratch`: в нём нет shell, libc и пакетов, только этот файл (~12 МБ).
+Заголовки сервер берёт из `dist/_headers`, того же файла, что читают Cloudflare Pages и Netlify. Поэтому заголовки везде одинаковые.
+При старте сервер сверяет каждый вшитый файл с `SHA256SUMS` и не запускается при расхождении.
 Контейнер только раздаёт статику: файлы пользователей на него не отправляются.
-Он запускается с read-only файловой системой, без capabilities и с `no-new-privileges`.
+Он запускается с read-only файловой системой без tmpfs (сервер ничего не пишет на диск), без capabilities и с `no-new-privileges`.
+Журнал запросов по умолчанию выключен (IP посетителей не копятся); включается флагом `-access-log`.
 
 Проверить, что образ содержит ровно ту сборку, что и исходники:
 
 ```bash
 npm ci && npm run build
-docker run --rm --entrypoint cat safe-office-tools:local /usr/share/nginx/html/SHA256SUMS | diff - dist/SHA256SUMS
+docker run --rm safe-office-tools:local sums | diff - dist/SHA256SUMS
 ```
 
-CI делает эту проверку и смотрит заголовки работающего контейнера.
+CI делает эту проверку, смотрит заголовки работающего контейнера и гоняет против него e2e (офлайн-режим, конвертация).
 
 ## Разработка
 
@@ -95,6 +99,8 @@ npm run check      # tsc + eslint + unit-тесты (Vitest)
 npm run coverage   # unit-тесты с порогом покрытия 80% для src/core и src/tools
 npm run e2e        # Playwright (Chromium, Firefox, WebKit) против production-сборки под теми же заголовками
 npm run build      # dist/ + dist/_headers + dist/SHA256SUMS
+npm run server     # build + Go-сервер на :8080 с журналом запросов (нужен Go 1.27)
+(cd server && go test -tags nosite ./...)   # тесты Go-сервера без сборки сайта
 ```
 
 Фикстуры PDF для e2e лежат в `e2e/fixtures/` и пересоздаются `node scripts/make-fixtures.mjs` (см. `e2e/fixtures/README.md`).
