@@ -7,7 +7,7 @@ export interface ZipBuilder {
 }
 
 /**
- * Store-only ZIP (JPEG is already compressed). Streaming avoids a second copy
+ * Store-only ZIP (JPEG and PNG are already compressed). Streaming avoids a second copy
  * of every page, but the finished archive is still one Blob in memory.
  * To cancel, simply drop the builder.
  */

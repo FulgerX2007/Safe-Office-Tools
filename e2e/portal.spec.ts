@@ -15,6 +15,7 @@ test('every tool on the home page opens', async ({ page }) => {
   const tools: [string, string][] = [
     ['PDF → JPG', 'PDF в JPG'],
     ['JPG → PDF', 'JPG в PDF'],
+    ['JPG → PNG', 'JPG в PNG'],
     ['Объединить PDF', 'Объединить PDF'],
     ['Сжать PDF', 'Сжать PDF'],
   ];

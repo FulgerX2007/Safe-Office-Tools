@@ -30,19 +30,24 @@ docker compose up -d --build     # self-hosted Go server (FROM scratch) on :8080
   - `sw-register.ts` + `pwa-register.ts`: the service worker
   - `request-monitor.ts`
   - `build-info.ts`
+  - `zip.ts`: store-only streaming ZIP (fflate) for PDF → JPG and JPG → PNG
 - `src/ui/`: shell and pages:
   - `dom.ts`: the `h()` element factory
   - `layout.ts`, `home.ts`, `security-page.ts`, `trust-panel.ts`, `format.ts`
 - `src/i18n/`: dictionaries (`ru.ts` is the reference type, plus `ro.ts` and `en.ts`), `t()`, `detectLocale` (`?lang=` → browser → `en`) and `count()` for plurals.
 - `src/tools/catalog.ts`: the list of tools. `src/tools/<id>/`: one folder per tool. In `pdf-to-jpg/`:
   - `view.ts`: UI with injectable `ViewDeps`
-  - `pdf-loader.ts`, `render.ts`, `convert.ts`, `zip.ts`
+  - `pdf-loader.ts`, `render.ts`, `convert.ts`
   - `jfif.ts`, `presets.ts`, `page-range.ts`, `filenames.ts`
 - In `jpg-to-pdf/`:
   - `view.ts`: UI with injectable `ViewDeps`
   - `build-pdf.ts`: pdf-lib, one page per image; JPEG bytes are embedded as-is
   - `image-info.ts`: type by magic bytes + EXIF orientation
   - `page-layout.ts`: page size, fit, and the `cm` matrix for EXIF orientations
+- In `jpg-to-png/`:
+  - `view.ts`: UI with injectable `ViewDeps` (one image → one PNG; several → ZIP or one by one)
+  - `encode.ts`: `createImageBitmap` (applies EXIF orientation) + canvas → PNG; nothing of the JPEG's metadata is copied; checks the canvas limits of `pdf-to-jpg/presets.ts`
+  - `convert.ts`: one image at a time, `ImageConvertError` names the file; `filenames.ts`: unique `.png` names
 - In `merge-pdf/`:
   - `view.ts`: UI with injectable `ViewDeps`
   - `merge.ts`: `inspectPdf` (page count or problem, checked on add) and `mergePdfs` (pdf-lib `copyPages`)
@@ -53,7 +58,7 @@ docker compose up -d --build     # self-hosted Go server (FROM scratch) on :8080
   - `encode.ts`: browser JPEG encoding (`createImageBitmap` + `OffscreenCanvas`); strips APP1 so EXIF orientation is not applied
   - `compress.ts`: `analyzePdf`, `compressPdf` (replaces a stream only when the result is ≥5% smaller)
 - `src/core/pdf-load.ts`: `loadPdfDocument` / `PdfLoadError` for every pdf-lib tool (encrypted, broken, not a PDF).
-- `src/ui/file-list.ts`: the ordered file list (↑ ↓ ×, sort by name, picker, drop zone) shared by JPG → PDF and merge PDF.
+- `src/ui/file-list.ts`: the ordered file list (↑ ↓ ×, sort by name, picker, drop zone) shared by JPG → PDF and merge PDF (with ↑ ↓) and JPG → PNG (without).
 - `src/core/filenames.ts`: `safeBaseName()` for download names. `src/core/pdf-signature.ts`: `%PDF` check.
 - `security/csp.ts`: the single source of truth for CSP, the other security headers and the cache rules (`CACHE_RULES`). It feeds `vite preview` and `dist/_headers`, which Cloudflare Pages / Netlify and the Go server read.
 - `server/`: the Docker image's server, its own Go module (stdlib only):

@@ -1,6 +1,7 @@
 import { ToolRegistry } from '../core/tools';
 import { compressPdf } from './compress-pdf';
 import { jpgToPdf } from './jpg-to-pdf';
+import { jpgToPng } from './jpg-to-png';
 import { mergePdf } from './merge-pdf';
 import { pdfToJpg } from './pdf-to-jpg';
 
@@ -13,6 +14,7 @@ export function createCatalog(): ToolRegistry {
   const registry = new ToolRegistry();
   registry.register(pdfToJpg);
   registry.register(jpgToPdf);
+  registry.register(jpgToPng);
   registry.register(mergePdf);
   registry.register(compressPdf);
   return registry;
