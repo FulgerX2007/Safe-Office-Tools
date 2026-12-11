@@ -4,7 +4,7 @@ import type { NamedBlob } from '../../core/download';
 import { pageFileName, zipFileName } from './filenames';
 import type { CanvasLimits } from './presets';
 import { renderPageToJpeg } from './render';
-import { createZipBuilder, type ZipBuilder } from './zip';
+import { createZipBuilder, type ZipBuilder } from '../../core/zip';
 
 export interface ConvertProgress {
   /** Pages finished so far. */

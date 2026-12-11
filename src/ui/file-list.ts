@@ -2,8 +2,8 @@ import { h } from './dom';
 
 /**
  * An ordered list of user files with ↑ / ↓ / × per row, shared by the tools
- * that combine several files (JPG → PDF, merge PDF). The caller owns the
- * array and re-renders after every change.
+ * that combine several files (JPG → PDF, merge PDF) and, without the arrows,
+ * by JPG → PNG. The caller owns the array and re-renders after every change.
  */
 export interface ListItem {
   id: number;
@@ -12,12 +12,18 @@ export interface ListItem {
 
 export interface FileListTexts {
   label: string;
-  up: (name: string) => string;
-  down: (name: string) => string;
   remove: (name: string) => string;
 }
 
-export interface FileListOptions<T extends ListItem> {
+export interface ReorderTexts {
+  up: (name: string) => string;
+  down: (name: string) => string;
+}
+
+/** With `onMove` every row gets ↑ / ↓; without it the order does not matter and only × is shown. */
+export type FileListOptions<T extends ListItem> = FileListBase<T> & ({ texts: ReorderTexts; onMove: (index: number, delta: -1 | 1) => void } | { onMove?: undefined });
+
+interface FileListBase<T extends ListItem> {
   texts: FileListTexts;
   busy: boolean;
   /** Small preview at the start of the row. */
@@ -26,7 +32,6 @@ export interface FileListOptions<T extends ListItem> {
   meta: (item: T, index: number) => Node | string;
   /** Extra class for a row, e.g. to flag an unusable file. */
   rowClass?: (item: T) => string | null;
-  onMove: (index: number, delta: -1 | 1) => void;
   onRemove: (index: number) => void;
 }
 
@@ -45,13 +50,19 @@ export function renderFileList<T extends ListItem>(items: readonly T[], o: FileL
         h(
           'div',
           { class: 'file-item-actions' },
-          h('button', { type: 'button', class: 'btn btn--icon', 'data-move': -1, 'aria-label': o.texts.up(name), disabled: o.busy || i === 0, onClick: () => o.onMove(i, -1) }, '↑'),
-          h('button', { type: 'button', class: 'btn btn--icon', 'data-move': 1, 'aria-label': o.texts.down(name), disabled: o.busy || i === items.length - 1, onClick: () => o.onMove(i, 1) }, '↓'),
+          ...(o.onMove ? moveButtons(o.texts, o.onMove, name, i, items.length, o.busy) : []),
           h('button', { type: 'button', class: 'btn btn--icon btn--danger', 'aria-label': o.texts.remove(name), disabled: o.busy, onClick: () => o.onRemove(i) }, '×'),
         ),
       );
     }),
   );
+}
+
+function moveButtons(texts: ReorderTexts, onMove: (index: number, delta: -1 | 1) => void, name: string, i: number, length: number, busy: boolean): HTMLButtonElement[] {
+  return [
+    h('button', { type: 'button', class: 'btn btn--icon', 'data-move': -1, 'aria-label': texts.up(name), disabled: busy || i === 0, onClick: () => onMove(i, -1) }, '↑'),
+    h('button', { type: 'button', class: 'btn btn--icon', 'data-move': 1, 'aria-label': texts.down(name), disabled: busy || i === length - 1, onClick: () => onMove(i, 1) }, '↓'),
+  ];
 }
 
 /** Moves `items[index]` by `delta`; returns the moved item, or null at the edges. */

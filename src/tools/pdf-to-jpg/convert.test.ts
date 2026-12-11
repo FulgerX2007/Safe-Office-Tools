@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { convert, PageConvertError, type ConvertOptions } from './convert';
 import { canvasLimits } from './presets';
 import type { RenderedPage } from './render';
-import type { ZipBuilder } from './zip';
+import type { ZipBuilder } from '../../core/zip';
 
 const rendered = (page: number, extra: Partial<RenderedPage> = {}): RenderedPage => ({
   blob: new Blob([`jpeg-${page}`]),

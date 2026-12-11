@@ -50,6 +50,15 @@ describe('renderFileList', () => {
     expect([...busy.querySelectorAll('button')].every((b) => b.disabled)).toBe(true);
   });
 
+  it('without onMove: only the remove button (the order does not matter)', () => {
+    const onRemove = vi.fn();
+    const list = renderFileList([item(1, 'a.jpg'), item(2, 'b.jpg')], { texts: { label: 'Files', remove: (n) => `remove ${n}` }, busy: false, meta: () => '', onRemove });
+    expect(list.querySelectorAll('[data-move]')).toHaveLength(0);
+    expect([...list.querySelectorAll('button')].map((b) => b.getAttribute('aria-label'))).toEqual(['remove a.jpg', 'remove b.jpg']);
+    list.querySelector<HTMLButtonElement>('[aria-label="remove b.jpg"]')!.click();
+    expect(onRemove).toHaveBeenCalledWith(1);
+  });
+
   it('focusMoved puts focus on the same arrow of the moved row', () => {
     const list = renderFileList([item(1, 'a'), item(2, 'b'), item(3, 'c')], { texts, busy: false, meta: () => '', onMove: () => {}, onRemove: () => {} });
     document.body.append(list);
