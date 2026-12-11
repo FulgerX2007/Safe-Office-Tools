@@ -48,6 +48,10 @@ docker compose up -d --build     # self-hosted Go server (FROM scratch) on :8080
   - `view.ts`: UI with injectable `ViewDeps` (one image → one PNG; several → ZIP or one by one)
   - `encode.ts`: `createImageBitmap` (applies EXIF orientation) + canvas → PNG; nothing of the JPEG's metadata is copied; checks the canvas limits of `pdf-to-jpg/presets.ts`
   - `convert.ts`: one image at a time, `ImageConvertError` names the file; `filenames.ts`: unique `.png` names
+- In `crop-image/`:
+  - `view.ts`: UI with injectable `ViewDeps`: one image, a canvas preview (≤1600 px) with the frame drawn on it (no inline styles: the cursor is a CSS class), ratio chips, numeric X/Y/width/height
+  - `geometry.ts`: pure crop rectangle maths (fit, move, resize by handle with a locked ratio, hit test); `ratios.ts`
+  - `encode.ts`: input type by magic bytes (JPEG/PNG/WebP), `createImageBitmap` (applies EXIF orientation), canvas crop → JPEG 0.92 or PNG, canvas limits checked; `filenames.ts`
 - In `merge-pdf/`:
   - `view.ts`: UI with injectable `ViewDeps`
   - `merge.ts`: `inspectPdf` (page count or problem, checked on add) and `mergePdfs` (pdf-lib `copyPages`)

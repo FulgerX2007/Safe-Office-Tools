@@ -14,7 +14,7 @@ async function audit(page: Page) {
 }
 
 for (const lang of ['ru', 'ro', 'en']) {
-  for (const route of ['', 'pdf-to-jpg', 'jpg-to-pdf', 'jpg-to-png', 'merge-pdf', 'compress-pdf', 'security']) {
+  for (const route of ['', 'pdf-to-jpg', 'jpg-to-pdf', 'jpg-to-png', 'crop-image', 'merge-pdf', 'compress-pdf', 'security']) {
     test(`${lang} #/${route}: no WCAG 2.1 AA violations`, async ({ page }) => {
       await page.goto(`./?lang=${lang}#/${route}`);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
@@ -27,6 +27,7 @@ const filled: [string, string, string[], (page: Page) => Promise<void>][] = [
   ['PDF → JPG with a file', 'pdf-to-jpg', ['sample-3p.pdf'], async (p) => void (await p.locator('.thumb').first().waitFor())],
   ['JPG → PDF with images and a skipped file', 'jpg-to-pdf', ['landscape.jpg', 'alpha.png', 'not-an-image.jpg'], async (p) => void (await p.locator('.file-item').first().waitFor())],
   ['JPG → PNG with images and a skipped file', 'jpg-to-png', ['landscape.jpg', 'photo-exif6.jpg', 'alpha.png'], async (p) => void (await p.locator('.file-item').first().waitFor())],
+  ['crop with an image', 'crop-image', ['landscape.jpg'], async (p) => void (await p.locator('.crop-canvas').waitFor())],
   ['merge with a protected file flagged', 'merge-pdf', ['sample-3p.pdf', 'protected.pdf'], async (p) => void (await p.locator('.file-item--bad').waitFor())],
   ['compress with a file', 'compress-pdf', ['photos.pdf'], async (p) => void (await p.locator('.file-card').waitFor())],
 ];
