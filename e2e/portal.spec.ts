@@ -16,6 +16,7 @@ test('every tool on the home page opens', async ({ page }) => {
     ['PDF → JPG', 'PDF в JPG'],
     ['JPG → PDF', 'JPG в PDF'],
     ['JPG → PNG', 'JPG в PNG'],
+    ['Обрезать изображение', 'Обрезать изображение'],
     ['Объединить PDF', 'Объединить PDF'],
     ['Сжать PDF', 'Сжать PDF'],
   ];

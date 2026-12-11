@@ -1,5 +1,6 @@
 import { ToolRegistry } from '../core/tools';
 import { compressPdf } from './compress-pdf';
+import { cropImage } from './crop-image';
 import { jpgToPdf } from './jpg-to-pdf';
 import { jpgToPng } from './jpg-to-png';
 import { mergePdf } from './merge-pdf';
@@ -15,6 +16,7 @@ export function createCatalog(): ToolRegistry {
   registry.register(pdfToJpg);
   registry.register(jpgToPdf);
   registry.register(jpgToPng);
+  registry.register(cropImage);
   registry.register(mergePdf);
   registry.register(compressPdf);
   return registry;

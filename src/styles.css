@@ -881,3 +881,88 @@ label.btn[aria-disabled='true'] {
   border-color: var(--danger);
   background: var(--danger-soft);
 }
+
+/* ---------- crop image ---------- */
+.crop-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.crop-stage {
+  display: flex;
+  justify-content: center;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  /* Transparent PNG/WebP areas show as a light checkerboard. */
+  background-color: #eef0f3;
+  background-image: linear-gradient(45deg, #dfe3e8 25%, transparent 25%, transparent 75%, #dfe3e8 75%), linear-gradient(45deg, #dfe3e8 25%, transparent 25%, transparent 75%, #dfe3e8 75%);
+  background-position:
+    0 0,
+    8px 8px;
+  background-size: 16px 16px;
+}
+.crop-canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 70vh;
+  width: auto;
+  height: auto;
+  touch-action: none;
+  user-select: none;
+}
+.crop-canvas:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+.crop-canvas--move {
+  cursor: move;
+}
+.crop-canvas--ns {
+  cursor: ns-resize;
+}
+.crop-canvas--ew {
+  cursor: ew-resize;
+}
+.crop-canvas--nesw {
+  cursor: nesw-resize;
+}
+.crop-canvas--nwse {
+  cursor: nwse-resize;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chip {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+.chip[aria-checked='true'] {
+  border: 2px solid var(--accent);
+  background: var(--accent-soft);
+  font-weight: 600;
+}
+.chip:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.crop-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.crop-fields legend {
+  margin-bottom: 6px;
+  padding: 0;
+}
