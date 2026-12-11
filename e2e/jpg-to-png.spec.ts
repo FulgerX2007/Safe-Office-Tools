@@ -6,6 +6,8 @@ import { expect, test } from './fixtures/network-guard';
 
 const fixturePath = (name: string) => fileURLToPath(new URL(`./fixtures/${name}`, import.meta.url));
 const bytesOf = async (d: Download) => new Uint8Array(readFileSync((await d.path())!));
+/** PNG chunks that could carry the photo's metadata. */
+const METADATA_CHUNKS = ['eXIf', 'tEXt', 'zTXt', 'iTXt', 'tIME'];
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
 async function openTool(page: Page, files: string[]) {
@@ -62,7 +64,10 @@ test('one phone photo → a PNG turned the right way, without EXIF', async ({ pa
   const png = await bytesOf(download);
   expect([...png.subarray(0, 8)]).toEqual(PNG_SIGNATURE);
   // The canvas writes pixels only: no EXIF, text or time chunks from the photo.
-  expect(chunkTypes(png).filter((t) => !['IHDR', 'IDAT', 'IEND', 'sRGB', 'gAMA', 'cHRM', 'iCCP', 'pHYs'].includes(t))).toEqual([]);
+  // Encoders add their own harmless chunks (Firefox and WebKit write a private `deBG`), so check what must be absent.
+  const chunks = chunkTypes(png);
+  expect(chunks).toContain('IDAT');
+  expect(chunks.filter((t) => METADATA_CHUNKS.includes(t))).toEqual([]);
 
   // Stored 60×40 with the red stripe on top; EXIF 6 → 40×60 with the stripe on the right.
   const { width, height, rgb } = await look(page, png, [
